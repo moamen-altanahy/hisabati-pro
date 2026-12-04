@@ -451,10 +451,10 @@ def load_starter(user=Depends(current_user), con=Depends(get_con)):
     for name, kind in STARTER_PARTIES:
         ids.append(con.execute("INSERT INTO parties(user_id,name,kind,phone) VALUES(?,?,?,'')", (uid, name + " (بداية)", kind)).lastrowid)
     c = acc.to_cents
-    create_invoice_row(con, uid, "sale", ids[0], "2026-11-02", "أجهزة مطبخ — طلب جملة (بداية)", c(45000), c(51300))
-    create_invoice_row(con, uid, "sale", ids[1], "2026-11-06", "أدوات منزلية (بداية)", c(28500), c(15000))
-    create_invoice_row(con, uid, "purchase", ids[2], "2026-11-04", "بضاعة — دفعة نوفمبر (بداية)", c(32000), c(36480))
-    create_invoice_row(con, uid, "purchase", ids[3], "2026-11-13", "خامات تغليف (بداية)", c(18400), c(10000))
+    create_invoice_row(con, uid, "sale", ids[0], "2026-11-02", "أجهزة مطبخ — طلب جملة (بداية)", c(120000), c(136800))
+    create_invoice_row(con, uid, "sale", ids[1], "2026-11-06", "أدوات منزلية (بداية)", c(64500), c(73530))
+    create_invoice_row(con, uid, "purchase", ids[2], "2026-11-04", "بضاعة — دفعة نوفمبر (بداية)", c(62000), c(74400))
+    create_invoice_row(con, uid, "purchase", ids[3], "2026-11-13", "خامات تغليف (بداية)", c(24400), c(29280))
     create_expense_row(con, uid, "2026-11-01", "إيجار", "إيجار المخزن والمكتب (بداية)", c(15000))
     create_expense_row(con, uid, "2026-11-05", "رواتب وأجور", "رواتب (بداية)", c(38000))
     return {"ok": True}

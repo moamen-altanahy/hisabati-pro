@@ -6,7 +6,7 @@ Arabic accounting app for a small trading business: sales and purchase invoices 
 - API docs (Swagger/OpenAPI): https://hisabati-pro.vercel.app/docs
 - This repository is the deploy source for the live app. It contains no secrets; configuration comes from environment variables (see `.env.example`).
 
-This is a practice project built to show a full stack in one place. It is not certified accounting software. The live demo runs on free hosting, so it can be slow on the first request after idle time.
+This project shows a full stack in one place. It is not certified accounting software. The live app runs on free hosting, so it can be slow on the first request after idle time.
 
 ## Live deployment
 
@@ -14,7 +14,7 @@ This is a practice project built to show a full stack in one place. It is not ce
 - Checked against the live URL: `/docs` renders, register and login work, a customer, invoice, payment and expense can be created and are read back, the trial balance is balanced, and the data is still there after a redeploy.
 - Rate limit checked live: 75 rapid writes from one session returned 60 x `201` and 15 x `429` (`{"error":"rate_limited"}`).
 - Limits to know about: the rate limiter keeps its counters in memory, so on a serverless host each instance counts on its own. The first request after idle time is slow (cold start).
-- The `demo@example.com` account on the live site holds sample data, and the app shows a note saying so. Anyone can register their own empty account.
+- The `guest@hisabati.app` account on the live site holds sample data, and the app shows a note saying so. Anyone can register their own empty account.
 
 ## The problem
 
@@ -32,7 +32,7 @@ A small shop owner keeps invoices in a spreadsheet. VAT is calculated by hand, "
 - Record full or partial payments. A payment larger than the balance is rejected.
 - Every invoice, payment and expense posts a balanced journal entry. A trial balance is built from the journal and shows whether debits equal credits.
 - Dashboard: revenue, expenses, net profit, cash, monthly chart, open dues. Reports: income statement, VAT due, trial balance.
-- CSV and JSON export. Optional sample data (labelled "تجريبي") loads only into an empty account. A new account starts empty.
+- CSV and JSON export. Optional sample data (labelled "نموذجي") loads only into an empty account. A new account starts empty.
 
 ## Architecture
 

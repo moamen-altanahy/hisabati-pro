@@ -209,6 +209,7 @@
     <input id="a-pass" type="password" autocomplete="current-password" minlength="8" dir="ltr" required />
     <div class="auth-err" id="auth-err" role="alert"></div>
     <button class="btn primary" type="submit" id="auth-submit" style="width:100%">دخول</button>
+    <button class="btn" type="button" id="btn-demo" style="width:100%;margin-top:8px">دخول إلى الحساب التجريبي</button>
     <div class="auth-switch"><span id="auth-switch-t">ما عندكش حساب؟</span> <a id="auth-switch">إنشاء حساب</a></div>
   </form>
 </div>
@@ -605,6 +606,13 @@ document.getElementById("auth-form").addEventListener("submit", function(ev){
     : api("POST", "/api/login", {email: email, password: pw});
   p.then(function(u){ document.getElementById("a-pass").value = ""; showApp(u); })
    .catch(function(e){ document.getElementById("auth-err").textContent = e.message; });
+});
+document.getElementById("btn-demo").addEventListener("click", function(){
+  var b = this; b.disabled = true;
+  api("POST", "/api/login", {email: "demo@example.com", password: "Demo-2026-Hisabati"})
+    .then(function(u){ showApp(u); })
+    .catch(function(e){ document.getElementById("auth-err").textContent = e.message; })
+    .then(function(){ b.disabled = false; });
 });
 document.getElementById("btn-logout").addEventListener("click", function(){
   api("POST", "/api/logout").then(function(){ state = {parties:[],invoices:[],expenses:[],journal:[],tb:null,summary:null}; showAuth(); });

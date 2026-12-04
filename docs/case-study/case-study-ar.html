@@ -1,0 +1,17 @@
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><style>
+@page{size:A4;margin:14mm}
+body{font-family:'Noto Naskh Arabic','Noto Sans Arabic','DejaVu Sans',sans-serif;color:#17332b;font-size:11px;line-height:1.45}
+h1{font-size:24px;margin:0 0 2px;color:#0b6b4f} h2{font-size:14px;margin:14px 0 4px;color:#0b6b4f;border-bottom:2px solid #cfe8dd;padding-bottom:2px}
+.sub{color:#5c7a6f;margin-bottom:8px} table{border-collapse:collapse;width:100%;margin:4px 0} td,th{border:1px solid #cfe8dd;padding:4px 8px;text-align:start} th{background:#e8f5ee}
+.kpi{display:flex;gap:8px;margin:8px 0}.kpi div{flex:1;background:#f1f9f5;border:1px solid #cfe8dd;border-radius:8px;padding:6px 8px}.kpi b{display:block;font-size:17px;color:#0b6b4f}
+img{width:100%;height:130px;object-fit:cover;object-position:top;border:1px solid #cfe8dd;border-radius:6px} ul{margin:2px 0;padding-inline-start:18px}
+</style></head><body>
+<h1>حساباتي برو</h1><div class=sub>دراسة حالة: نظام محاسبة صغير بقاعدة بيانات وAPI حقيقية</div>
+<h2>المشكلة</h2><p>محل صغير يحتاج فواتير بضريبة قيمة مضافة 14%، تحصيل دفعات، ومعرفة الربح والرصيد النقدي بدون أن يمسك دفتر قيود يدويًا. النسخة الأصلية كانت صفحة HTML تحفظ الأرقام في المتصفح فقط.</p>
+<h2>ما تم بناؤه</h2><ul><li>واجهة الأصلية نفسها أُعيد ربطها بـ API: تسجيل دخول، وبيانات كل مستخدم منفصلة</li><li>FastAPI مع SQL مُعامَل (parameterized) وقاعدة PostgreSQL (SQLite محليًا)</li><li>كل فاتورة تُنشئ قيد يومية مزدوج تلقائيًا (مدين/دائن) وحساب ضريبة القيمة المضافة بالقروش كأعداد صحيحة</li><li>ميزان المراجعة والأرباح من القيود في قاعدة البيانات، لا من المتصفح</li><li>توثيق OpenAPI على /docs، رسائل خطأ JSON واضحة، وحد لعدد عمليات الكتابة</li></ul>
+<h2>أرقام حقيقية</h2><div class=kpi><div><b dir=ltr>17</b>اختبار آلي ناجح (API وVAT) على SQLite وPostgreSQL</div><div><b dir=ltr>2,000</b>فاتورة في اختبار الأداء</div><div><b dir=ltr>3.4 ms</b>وسيط ميزان المراجعة</div></div>
+<table><tr><th>الطلب</th><th>الوسيط</th><th>p95</th></tr><tr><td dir=ltr>GET /api/invoices (2000)</td><td dir=ltr>35.8 ms</td><td dir=ltr>38.3 ms</td></tr><tr><td dir=ltr>GET /api/summary</td><td dir=ltr>40.8 ms</td><td dir=ltr>51.9 ms</td></tr><tr><td dir=ltr>GET /api/trial-balance</td><td dir=ltr>3.4 ms</td><td dir=ltr>3.6 ms</td></tr><tr><td dir=ltr>GET /api/journal</td><td dir=ltr>82.8 ms</td><td dir=ltr>92.7 ms</td></tr><tr><td dir=ltr>POST /api/invoices</td><td dir=ltr>14.5 ms</td><td dir=ltr>22.3 ms</td></tr></table><p style="font-size:10px;color:#5c7a6f">القياس: SQLite، معالج واحد، على نفس الجهاز، 2000 فاتورة. إضافة فهرس وربط واحد خفّضت قائمة الفواتير من 95 إلى 36 ms والملخص من 102 إلى 41 ms. على الاستضافة المجانية ستكون الأرقام مختلفة.</p>
+<h2>مشكلة حقيقية وُجدت</h2><p>الاختبار تحت الحمل كشف أن اتصال SQLite كان يُستخدم من أكثر من thread. تم إصلاحه (WAL وcheck_same_thread). لا يوجد له اختبار مخصص بعد.</p>
+<h2>الخطوة التالية</h2><ul><li>حد المعدل في ذاكرة التطبيق فقط؛ سيحتاج Redis عند تشغيل أكثر من نسخة</li><li>ترحيل قاعدة البيانات بأداة migrations بدل إنشاء الجداول عند التشغيل</li><li>اختبار مخصص لمشكلة الـ threads، وتقارير ضريبية شهرية</li></ul>
+<h2>لقطات من التطبيق</h2><div style="display:flex;gap:8px"><img src="../screenshots/06-dashboard.png"><img src="../screenshots/07-trial-balance.png"></div>
+</body></html>

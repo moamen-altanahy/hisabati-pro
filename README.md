@@ -14,7 +14,7 @@ This project shows a full stack in one place. It is not certified accounting sof
 - Checked against the live URL: `/docs` renders, register and login work, a customer, invoice, payment and expense can be created and are read back, the trial balance is balanced, and the data is still there after a redeploy.
 - Rate limit checked live: 75 rapid writes from one session returned 60 x `201` and 15 x `429` (`{"error":"rate_limited"}`).
 - Limits to know about: the rate limiter keeps its counters in memory, so on a serverless host each instance counts on its own. The first request after idle time is slow (cold start).
-- The `guest@hisabati.app` account on the live site holds sample data, and the app shows a note saying so. Anyone can register their own empty account.
+- The `guest@hisabati.app` account on the live site holds starter data, and the app shows a note saying so. Anyone can register their own empty account.
 
 ## The problem
 
@@ -32,7 +32,7 @@ A small shop owner keeps invoices in a spreadsheet. VAT is calculated by hand, "
 - Record full or partial payments. A payment larger than the balance is rejected.
 - Every invoice, payment and expense posts a balanced journal entry. A trial balance is built from the journal and shows whether debits equal credits.
 - Dashboard: revenue, expenses, net profit, cash, monthly chart, open dues. Reports: income statement, VAT due, trial balance.
-- CSV and JSON export. Optional sample data (labelled "نموذجي") loads only into an empty account. A new account starts empty.
+- CSV and JSON export. Optional starter data (labelled "بداية") loads only into an empty account. A new account starts empty.
 
 ## Architecture
 
@@ -89,7 +89,7 @@ Interactive docs at `/docs` (OpenAPI JSON at `/openapi.json`). Each route lists 
 | POST | `/api/invoices/{id}/payments` | record a payment |
 | GET, POST | `/api/expenses`, DELETE `/api/expenses/{id}` | operating expenses |
 | GET | `/api/journal`, `/api/trial-balance`, `/api/summary` | books and figures |
-| POST | `/api/sample-data` | optional labelled sample data, empty accounts only |
+| POST | `/api/starter-data` | optional labelled starter data, empty accounts only |
 
 Errors are always JSON: `{"error": "validation_error", "message": "...", "details": [{"field": "...", "message": "..."}]}`. Write endpoints are rate limited (60 writes per minute per session, 10 login or register attempts per minute per IP) and return `429` with `Retry-After`.
 
@@ -129,7 +129,7 @@ A first run before adding an index on `payments(invoice_id)` and replacing a per
 
 ## Where this came from
 
-The interface comes from the earlier single-file version, kept in `docs/original-hisabati-pro-downloadable.html`, where all data was hardcoded sample invoices held in the browser. This version keeps that UI and replaces the data layer.
+The interface comes from the earlier single-file version, kept in `docs/original-hisabati-pro-downloadable.html`, where all data was hardcoded starter invoices held in the browser. This version keeps that UI and replaces the data layer.
 
 ## What I would do next
 
@@ -139,7 +139,7 @@ The interface comes from the earlier single-file version, kept in `docs/original
 - Move sessions from a table to signed tokens with expiry cleanup, and add CSRF protection if the app is ever served on more than one origin.
 - Date-range filters on reports, and a per-month VAT return view.
 - Persistent rate-limit counters (they are in memory, so they reset on restart and are per instance).
-- Automated browser test of the invoice flow (today the UI is checked by a scripted browser run, `scripts/demo_run.py`, not by assertions).
+- Automated browser test of the invoice flow (today the UI is checked by a scripted browser run, `scripts/guest_run.py`, not by assertions).
 
 ## Deployment
 

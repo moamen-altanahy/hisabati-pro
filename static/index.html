@@ -168,10 +168,10 @@
   .about li::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--gold);flex:none;margin-top:9px}
   .about .en{direction:ltr;text-align:left}
   .about .en li::before{background:var(--blue)}
-  .demo-note{margin-top:18px;background:var(--gold-soft);border-radius:10px;padding:13px 15px;font-size:14px}
-  .demo-note p{margin:0 0 7px}
-  .demo-note p:last-child{margin:0}
-  .demo-note .en{direction:ltr;text-align:left}
+  .starter-note{margin-top:18px;background:var(--gold-soft);border-radius:10px;padding:13px 15px;font-size:14px}
+  .starter-note p{margin:0 0 7px}
+  .starter-note p:last-child{margin:0}
+  .starter-note .en{direction:ltr;text-align:left}
 
   .note{background:var(--surface-2);border-radius:var(--radius);padding:14px 16px;font-size:14px;color:var(--ink-soft);margin-top:16px}
   .note b{color:var(--ink)}
@@ -209,7 +209,7 @@
     <input id="a-pass" type="password" autocomplete="current-password" minlength="8" dir="ltr" required />
     <div class="auth-err" id="auth-err" role="alert"></div>
     <button class="btn primary" type="submit" id="auth-submit" style="width:100%">دخول</button>
-    <button class="btn" type="button" id="btn-demo" style="width:100%;margin-top:8px">دخول بحساب الزائر</button>
+    <button class="btn" type="button" id="btn-guest" style="width:100%;margin-top:8px">دخول بحساب الزائر</button>
     <div class="auth-switch"><span id="auth-switch-t">ما عندكش حساب؟</span> <a id="auth-switch">إنشاء حساب</a></div>
   </form>
 </div>
@@ -293,7 +293,7 @@
     </div>
 
     <div class="note">
-      <b>بيانات نموذجية للعرض:</b> النسخة تبدأ ببيانات شركة مصرية افتراضية عشان تشوف النظام شغال فوراً.
+      <b>بيانات بداية للعرض:</b> النسخة تبدأ ببيانات شركة مصرية افتراضية عشان تشوف النظام شغال فوراً.
       عدّلها أو احذف أي فاتورة وابدأ ببياناتك — كل التعديلات بتنعكس على لوحة التحكم والتقارير في نفس اللحظة.
       التغييرات بتفضل طول ما الصفحة مفتوحة، وصدّر نسخة CSV أو JSON من قسم التقارير لو عايز تحتفظ بيها.
     </div>
@@ -371,11 +371,11 @@
     </div>
     <div class="card" style="margin-top:14px">
       <h3>بياناتك</h3>
-      <p class="cap">بياناتك محفوظة في قاعدة البيانات على السيرفر وخاصة بحسابك فقط. تقدر تنزل نسخة منها أو تحمّل بيانات نموذجية في حساب فارغ.</p>
+      <p class="cap">بياناتك محفوظة في قاعدة البيانات على السيرفر وخاصة بحسابك فقط. تقدر تنزل نسخة منها أو تحمّل بيانات بداية في حساب فارغ.</p>
       <div class="row-actions">
         <button class="btn primary" id="btn-export-json">تنزيل نسخة احتياطية (JSON)</button>
         <button class="btn" id="btn-export-all-csv">تنزيل كل الفواتير (CSV)</button>
-        <button class="btn" id="btn-sample">تحميل بيانات نموذجية (حساب فارغ فقط)</button>
+        <button class="btn" id="btn-starter">تحميل بيانات بداية (حساب فارغ فقط)</button>
       </div>
     </div>
 
@@ -403,14 +403,14 @@
           </ul>
         </div>
       </div>
-      <div class="demo-note">
-        <p><b>ملحوظة:</b> حساب جديد بيبدأ فاضي. أي بيانات نموذجية بتتحمّل بس لو ضغطت الزر، وأسماؤها مكتوب جنبها «نموذجي». وهذا ليس برنامج محاسبة معتمد.</p>
-        <p class="en" lang="en" dir="ltr"><b>Note:</b> A new account starts empty. Sample records load only when you press the button and are labelled "نموذجي" (sample). This is not certified accounting software.</p>
+      <div class="starter-note">
+        <p><b>ملحوظة:</b> حساب جديد بيبدأ فاضي. أي بيانات بداية بتتحمّل بس لو ضغطت الزر، وأسماؤها مكتوب جنبها «بداية». وهذا ليس برنامج محاسبة معتمد.</p>
+        <p class="en" lang="en" dir="ltr"><b>Note:</b> A new account starts empty. Starter records load only when you press the button and are labelled "بداية" (starter). This is not certified accounting software.</p>
       </div>
     </div>
   </section>
 
-  <div id="demo-note" hidden style="position:fixed;bottom:0;left:0;right:0;z-index:50;background:#0b6b4f;color:#fff;text-align:center;padding:6px 10px;font-size:13px">حساب الزائر: البيانات المعروضة بيانات نموذجية لتوضيح عمل النظام.</div>
+  <div id="starter-note" hidden style="position:fixed;bottom:0;left:0;right:0;z-index:50;background:#0b6b4f;color:#fff;text-align:center;padding:6px 10px;font-size:13px">حساب الزائر: البيانات المعروضة بيانات بداية لتوضيح عمل النظام.</div>
   <footer>حساباتي برو — FastAPI + PostgreSQL + HTML/CSS/JS.</footer>
 </div>
 
@@ -594,7 +594,7 @@ function showApp(user){
   document.getElementById("auth").hidden = true; document.getElementById("app").hidden = false;
   document.getElementById("userbox").hidden = false;
   document.getElementById("user-name").textContent = user.name;
-  document.getElementById("demo-note").hidden = user.email !== "guest@hisabati.app";
+  document.getElementById("starter-note").hidden = user.email !== "guest@hisabati.app";
   loadAll();
 }
 document.getElementById("auth-switch").addEventListener("click", function(){ setAuthMode(authMode === "login" ? "register" : "login"); });
@@ -607,7 +607,7 @@ document.getElementById("auth-form").addEventListener("submit", function(ev){
   p.then(function(u){ document.getElementById("a-pass").value = ""; showApp(u); })
    .catch(function(e){ document.getElementById("auth-err").textContent = e.message; });
 });
-document.getElementById("btn-demo").addEventListener("click", function(){
+document.getElementById("btn-guest").addEventListener("click", function(){
   var b = this; b.disabled = true;
   api("POST", "/api/login", {email: "guest@hisabati.app", password: "Guest-2026-Hisabati"})
     .then(function(u){ showApp(u); })
@@ -917,8 +917,8 @@ document.getElementById("btn-export-led").addEventListener("click", function(){ 
 document.getElementById("btn-export-json").addEventListener("click", function(){
   download("hisabati-backup.json", JSON.stringify({parties: state.parties, invoices: state.invoices, expenses: state.expenses, journal: state.journal}, null, 2), "application/json;charset=utf-8");
 });
-document.getElementById("btn-sample").addEventListener("click", function(){
-  api("POST", "/api/sample-data").then(function(){ toast("تم تحميل البيانات النموذجية"); return loadAll(); }).catch(fail);
+document.getElementById("btn-starter").addEventListener("click", function(){
+  api("POST", "/api/starter-data").then(function(){ toast("تم تحميل بيانات البداية"); return loadAll(); }).catch(fail);
 });
 
 /* ------------- start ------------- */

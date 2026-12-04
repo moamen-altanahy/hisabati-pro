@@ -170,11 +170,11 @@ def test_delete_invoice_reverses_books(client):
     assert client.get("/api/journal").json() == []
 
 
-def test_sample_data_only_for_empty_account(client):
+def test_starter_data_only_for_empty_account(client):
     register(client, "g@example.com")
-    assert client.post("/api/sample-data").status_code == 201
+    assert client.post("/api/starter-data").status_code == 201
     assert client.get("/api/trial-balance").json()["balanced"]
-    assert client.post("/api/sample-data").status_code == 409
+    assert client.post("/api/starter-data").status_code == 409
 
 
 # ---------------- errors, docs, rate limit

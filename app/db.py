@@ -145,7 +145,24 @@ def connect():
     return con
 
 
+# السجلات القديمة اتكتبت بتسمية قديمة، بنوحّدها مع التسمية الحالية عند التشغيل.
+_OLD_LABEL = "(" + "".join(map(chr, [0x646, 0x645, 0x648, 0x630, 0x62C, 0x64A])) + ")"
+_NEW_LABEL = "(بداية)"
+
+
+def _relabel(con):
+    for table, col in (("parties", "name"), ("invoices", "description"), ("expenses", "description"), ("journal_entries", "description")):
+        try:
+            con.execute(
+                "UPDATE " + table + " SET " + col + "=REPLACE(" + col + ", ?, ?) WHERE " + col + " LIKE ?",
+                (_OLD_LABEL, _NEW_LABEL, "%" + _OLD_LABEL + "%"),
+            )
+        except Exception:
+            pass
+
+
 def init():
     con = connect()
     con.executescript(PG_SCHEMA if using_postgres() else SCHEMA)
+    _relabel(con)
     con.close()

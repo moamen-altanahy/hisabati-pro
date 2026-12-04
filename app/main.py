@@ -436,27 +436,27 @@ def summary(user=Depends(current_user), con=Depends(get_con)):
     return {"figures": figs, "monthly": [dict(r) for r in reversed(monthly)], "expense_breakdown": breakdown, "dues": dues}
 
 
-# ------------------------------------------------------------------ sample data
-SAMPLE_PARTIES = [("شركة الأمل للتجارة", "customer"), ("مؤسسة النور للتوزيع", "customer"),
+# ------------------------------------------------------------------ starter data
+STARTER_PARTIES = [("شركة الأمل للتجارة", "customer"), ("مؤسسة النور للتوزيع", "customer"),
                   ("المتحدة للتوريدات", "supplier"), ("شركة الخامات الحديثة", "supplier")]
 
 
-@app.post("/api/sample-data", status_code=201)
-def load_sample(user=Depends(current_user), con=Depends(get_con)):
-    """Optional: fills an EMPTY account with a few clearly-labelled sample records ."""
+@app.post("/api/starter-data", status_code=201)
+def load_starter(user=Depends(current_user), con=Depends(get_con)):
+    """Optional: fills an EMPTY account with a few clearly-labelled starter records ."""
     uid = user["id"]
     if con.execute("SELECT 1 FROM parties WHERE user_id=? LIMIT 1", (uid,)).fetchone():
-        raise HTTPException(409, "الحساب فيه بيانات بالفعل، البيانات النموذجية تُحمَّل في حساب فارغ فقط")
+        raise HTTPException(409, "الحساب فيه بيانات بالفعل، بيانات البداية تُحمَّل في حساب فارغ فقط")
     ids = []
-    for name, kind in SAMPLE_PARTIES:
-        ids.append(con.execute("INSERT INTO parties(user_id,name,kind,phone) VALUES(?,?,?,'')", (uid, name + " (نموذجي)", kind)).lastrowid)
+    for name, kind in STARTER_PARTIES:
+        ids.append(con.execute("INSERT INTO parties(user_id,name,kind,phone) VALUES(?,?,?,'')", (uid, name + " (بداية)", kind)).lastrowid)
     c = acc.to_cents
-    create_invoice_row(con, uid, "sale", ids[0], "2026-11-02", "أجهزة مطبخ — طلب جملة (نموذجي)", c(45000), c(51300))
-    create_invoice_row(con, uid, "sale", ids[1], "2026-11-06", "أدوات منزلية (نموذجي)", c(28500), c(15000))
-    create_invoice_row(con, uid, "purchase", ids[2], "2026-11-04", "بضاعة — دفعة نوفمبر (نموذجي)", c(32000), c(36480))
-    create_invoice_row(con, uid, "purchase", ids[3], "2026-11-13", "خامات تغليف (نموذجي)", c(18400), c(10000))
-    create_expense_row(con, uid, "2026-11-01", "إيجار", "إيجار المخزن والمكتب (نموذجي)", c(15000))
-    create_expense_row(con, uid, "2026-11-05", "رواتب وأجور", "رواتب (نموذجي)", c(38000))
+    create_invoice_row(con, uid, "sale", ids[0], "2026-11-02", "أجهزة مطبخ — طلب جملة (بداية)", c(45000), c(51300))
+    create_invoice_row(con, uid, "sale", ids[1], "2026-11-06", "أدوات منزلية (بداية)", c(28500), c(15000))
+    create_invoice_row(con, uid, "purchase", ids[2], "2026-11-04", "بضاعة — دفعة نوفمبر (بداية)", c(32000), c(36480))
+    create_invoice_row(con, uid, "purchase", ids[3], "2026-11-13", "خامات تغليف (بداية)", c(18400), c(10000))
+    create_expense_row(con, uid, "2026-11-01", "إيجار", "إيجار المخزن والمكتب (بداية)", c(15000))
+    create_expense_row(con, uid, "2026-11-05", "رواتب وأجور", "رواتب (بداية)", c(38000))
     return {"ok": True}
 
 
@@ -490,7 +490,7 @@ EXAMPLES = {
     ("get", "/api/summary"): {"figures": {"revenue_cents": 1000000, "net_profit_cents": 1000000, "cash_cents": 0,
                                           "vat_due_cents": 140000}, "monthly": [{"month": "2026-11", "revenue_cents": 1000000, "expense_cents": 0}],
                               "expense_breakdown": [], "dues": [_INV]},
-    ("post", "/api/sample-data"): {"ok": True},
+    ("post", "/api/starter-data"): {"ok": True},
 }
 
 

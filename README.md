@@ -140,3 +140,7 @@ The interface comes from the earlier single-file version, kept in `docs/original
 - Date-range filters on reports, and a per-month VAT return view.
 - Persistent rate-limit counters (they are in memory, so they reset on restart and are per instance).
 - Automated browser test of the invoice flow (today the UI is checked by a scripted browser run, `scripts/demo_run.py`, not by assertions).
+
+## Deployment
+
+Pushes to `main` build and deploy to production on Vercel automatically.

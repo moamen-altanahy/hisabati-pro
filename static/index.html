@@ -409,7 +409,8 @@
     </div>
   </section>
 
-  <footer>حساباتي برو — مشروع تدريبي: FastAPI + SQLite + HTML/CSS/JS.</footer>
+  <div id="demo-note" hidden style="position:fixed;bottom:0;left:0;right:0;z-index:50;background:#0b6b4f;color:#fff;text-align:center;padding:6px 10px;font-size:13px">حساب العرض: البيانات المعروضة بيانات تجريبية لتوضيح عمل النظام.</div>
+  <footer>حساباتي برو — مشروع تدريبي: FastAPI + PostgreSQL + HTML/CSS/JS.</footer>
 </div>
 
 <!-- Add / edit invoice dialog -->
@@ -592,6 +593,7 @@ function showApp(user){
   document.getElementById("auth").hidden = true; document.getElementById("app").hidden = false;
   document.getElementById("userbox").hidden = false;
   document.getElementById("user-name").textContent = user.name;
+  document.getElementById("demo-note").hidden = user.email !== "demo@example.com";
   loadAll();
 }
 document.getElementById("auth-switch").addEventListener("click", function(){ setAuthMode(authMode === "login" ? "register" : "login"); });

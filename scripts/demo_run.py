@@ -32,19 +32,19 @@ try:
         cap(pg, "حساباتي برو: تطبيق محاسبة بقاعدة بيانات وAPI حقيقي", 2.5)
         shot(pg, shots + "/01-login.png")
         pg.click("#auth-switch"); cap(pg, "بنعمل حساب جديد. كل مستخدم بياناته خاصة بيه", 1.5)
-        pg.fill("#a-name", "مستخدم تجريبي"); pg.fill("#a-email", "demo@example.com"); pg.fill("#a-pass", "demo-password-1")
+        pg.fill("#a-name", "مستخدم جديد"); pg.fill("#a-email", os.environ.get("DEMO_EMAIL", "demo@example.com")); pg.fill("#a-pass", os.environ.get("DEMO_PASS", "demo-password-1"))
         pg.wait_for_timeout(800); pg.click("#auth-submit")
         pg.wait_for_selector("#app:not([hidden])")
         cap(pg, "الحساب جديد وفاضي: مفيش فواتير ولا أرقام جاهزة. الصفر ده من قاعدة البيانات", 3)
         shot(pg, shots + "/02-empty-dashboard.png")
         # parties
         pg.click('.tab[data-view="parties"]'); cap(pg, "نضيف عميل ومورد", 1)
-        for name, kind in [("عميل تجريبي", "customer"), ("مورد تجريبي", "supplier")]:
+        for name, kind in [("شركة الأمل للتجارة", "customer"), ("المتحدة للتوريدات", "supplier")]:
             pg.click("#btn-add-party"); pg.fill("#pt-name", name); pg.select_option("#pt-kind", kind); pg.wait_for_timeout(500)
             pg.click("#form-party button[type=submit]"); pg.wait_for_timeout(900)
         # invoice
         pg.click('.tab[data-view="invoices"]'); cap(pg, "فاتورة بيع بمبلغ 10,000 قبل الضريبة", 1)
-        pg.click("#btn-add-inv"); pg.fill("#f-amount", "10000"); pg.fill("#f-desc", "فاتورة تجريبية للعرض"); pg.wait_for_timeout(500)
+        pg.click("#btn-add-inv"); pg.fill("#f-amount", "10000"); pg.fill("#f-desc", "فاتورة بيع"); pg.wait_for_timeout(500)
         cap(pg, "الضريبة 14% = 1,400 والإجمالي 11,400. بتتحسب بالقرش", 3)
         shot(pg, shots + "/03-invoice-form.png")
         pg.click("#f-submit"); pg.wait_for_timeout(1200)

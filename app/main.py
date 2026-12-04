@@ -236,6 +236,16 @@ def create_party(body: PartyIn, user=Depends(current_user), con=Depends(get_con)
     return {"id": cur.lastrowid, "name": body.name.strip(), "kind": body.kind, "phone": body.phone.strip()}
 
 
+@app.delete("/api/parties/{party_id}")
+def delete_party(party_id: int, user=Depends(current_user), con=Depends(get_con)):
+    if not con.execute("SELECT 1 FROM parties WHERE id=? AND user_id=?", (party_id, user["id"])).fetchone():
+        raise HTTPException(404, "الطرف غير موجود")
+    if con.execute("SELECT 1 FROM invoices WHERE party_id=? AND user_id=?", (party_id, user["id"])).fetchone():
+        raise HTTPException(409, "لا يمكن حذف طرف له فواتير")
+    con.execute("DELETE FROM parties WHERE id=? AND user_id=?", (party_id, user["id"]))
+    return {"ok": True}
+
+
 # ------------------------------------------------------------------ invoices
 class InvoiceIn(BaseModel):
     type: str

@@ -2,11 +2,19 @@
 
 Arabic accounting app for a small trading business: sales and purchase invoices with 14% VAT, payments, a double-entry journal, a trial balance, and profit figures. Every number on screen is computed from a database through an API.
 
-- Live app: LIVE_URL_PLACEHOLDER
-- API docs (Swagger/OpenAPI): LIVE_URL_PLACEHOLDER/docs
+- Live app: https://hisabati-pro.vercel.app
+- API docs (Swagger/OpenAPI): https://hisabati-pro.vercel.app/docs
 - This repository is the deploy source for the live app. It contains no secrets; configuration comes from environment variables (see `.env.example`).
 
 This is a practice project built to show a full stack in one place. It is not certified accounting software. The live demo runs on free hosting, so it can be slow on the first request after idle time.
+
+## Live deployment
+
+- Hosted on Vercel (Python runtime, FastAPI picked up from `app/main.py`), data in Neon Postgres, set through the `DATABASE_URL` environment variable. `COOKIE_SECURE=1` is set so the session cookie is HTTPS-only.
+- Checked against the live URL: `/docs` renders, register and login work, a customer, invoice, payment and expense can be created and are read back, the trial balance is balanced, and the data is still there after a redeploy.
+- Rate limit checked live: 75 rapid writes from one session returned 60 x `201` and 15 x `429` (`{"error":"rate_limited"}`).
+- Limits to know about: the rate limiter keeps its counters in memory, so on a serverless host each instance counts on its own. The first request after idle time is slow (cold start).
+- The `demo@example.com` account on the live site holds sample data, and the app shows a note saying so. Anyone can register their own empty account.
 
 ## The problem
 

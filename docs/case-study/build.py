@@ -4,11 +4,11 @@ r={x['endpoint']:x for x in b['results']}
 def row(k,label): return f"<tr><td dir=ltr>{label}</td><td dir=ltr>{r[k]['p50_ms']} ms</td><td dir=ltr>{r[k]['p95_ms']} ms</td></tr>"
 CSS="""
 @page{size:A4;margin:14mm}
-body{font-family:'Noto Naskh Arabic','Noto Sans Arabic','DejaVu Sans',sans-serif;color:#17332b;font-size:11px;line-height:1.45}
+body{font-family:'Noto Naskh Arabic','Noto Sans Arabic','DejaVu Sans',sans-serif;color:#17332b;font-size:10.5px;line-height:1.4}
 h1{font-size:24px;margin:0 0 2px;color:#0b6b4f} h2{font-size:14px;margin:14px 0 4px;color:#0b6b4f;border-bottom:2px solid #cfe8dd;padding-bottom:2px}
 .sub{color:#5c7a6f;margin-bottom:8px} table{border-collapse:collapse;width:100%;margin:4px 0} td,th{border:1px solid #cfe8dd;padding:4px 8px;text-align:start} th{background:#e8f5ee}
 .kpi{display:flex;gap:8px;margin:8px 0}.kpi div{flex:1;background:#f1f9f5;border:1px solid #cfe8dd;border-radius:8px;padding:6px 8px}.kpi b{display:block;font-size:17px;color:#0b6b4f}
-img{width:100%;height:130px;object-fit:cover;object-position:top;border:1px solid #cfe8dd;border-radius:6px} ul{margin:2px 0;padding-inline-start:18px}
+img{width:100%;height:110px;object-fit:cover;object-position:top;border:1px solid #cfe8dd;border-radius:6px} ul{margin:2px 0;padding-inline-start:18px}
 """
 def page(lang):
     ar=lang=='ar'
@@ -18,7 +18,7 @@ def page(lang):
     h_prob="المشكلة" if ar else "Problem",
     prob="محل صغير يحتاج فواتير بضريبة قيمة مضافة 14%، تحصيل دفعات، ومعرفة الربح والرصيد النقدي بدون أن يمسك دفتر قيود يدويًا. النسخة الأصلية كانت صفحة HTML تحفظ الأرقام في المتصفح فقط." if ar else "A small shop needs invoices with 14% VAT, payments, and its profit and cash position without keeping a manual ledger. The original was a single HTML page that kept numbers in the browser only.",
     h_built="ما تم بناؤه" if ar else "What was built",
-    built=["واجهة الأصلية نفسها أُعيد ربطها بـ API: تسجيل دخول، وبيانات كل مستخدم منفصلة","FastAPI مع SQL مُعامَل (parameterized) وقاعدة PostgreSQL (SQLite محليًا)","كل فاتورة تُنشئ قيد يومية مزدوج تلقائيًا (مدين/دائن) وحساب ضريبة القيمة المضافة بالقروش كأعداد صحيحة","ميزان المراجعة والأرباح من القيود في قاعدة البيانات، لا من المتصفح","توثيق OpenAPI على /docs، رسائل خطأ JSON واضحة، وحد لعدد عمليات الكتابة"] if ar else ["The original UI rewired to an API: login, with each user's data kept separate","FastAPI with parameterized SQL on PostgreSQL (SQLite locally)","Each invoice posts a balanced double-entry journal and VAT, computed in integer piastres","Trial balance and profit come from journal rows in the database, not the browser","OpenAPI docs at /docs, clean JSON errors, and a rate limit on writes"],
+    built=["واجهة الأصلية نفسها أُعيد ربطها بـ API: تسجيل دخول، وبيانات كل مستخدم منفصلة","FastAPI مع SQL مُعامَل (parameterized) وقاعدة PostgreSQL (SQLite محليًا)","كل فاتورة تُنشئ قيد يومية مزدوج تلقائيًا (مدين/دائن) وحساب ضريبة القيمة المضافة بالقروش كأعداد صحيحة","ميزان المراجعة والأرباح من القيود في قاعدة البيانات، لا من المتصفح","توثيق OpenAPI على /docs، رسائل خطأ JSON واضحة، وحد لعدد عمليات الكتابة","منشور على Vercel مع Neon Postgres. تجربة حية: 75 عملية كتابة سريعة أعطت 60 نجاح ثم 15 رفض (429)، والبيانات بقيت بعد إعادة النشر"] if ar else ["The original UI rewired to an API: login, with each user's data kept separate","FastAPI with parameterized SQL on PostgreSQL (SQLite locally)","Each invoice posts a balanced double-entry journal and VAT, computed in integer piastres","Trial balance and profit come from journal rows in the database, not the browser","OpenAPI docs at /docs, clean JSON errors, and a rate limit on writes","Deployed on Vercel with Neon Postgres. Live test: 75 rapid writes gave 60 successes then 15 rejections (429), and data survived a redeploy"],
     h_num="أرقام حقيقية" if ar else "Real numbers",
     k=[("17","اختبار آلي ناجح (API وVAT) على SQLite وPostgreSQL" if ar else "automated tests passing (API and VAT), on SQLite and PostgreSQL"),("2,000","فاتورة في اختبار الأداء" if ar else "invoices in the benchmark"),(f"{r['GET /api/trial-balance']['p50_ms']} ms","وسيط ميزان المراجعة" if ar else "median trial balance")],
     bench_h=("الطلب","الوسيط","p95") if ar else ("Request","Median","p95"),

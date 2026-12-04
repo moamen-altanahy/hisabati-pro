@@ -88,7 +88,7 @@ Errors are always JSON: `{"error": "validation_error", "message": "...", "detail
 ## Run it
 
 ```bash
-pip install -r requirements.txt
+pip install -r requirements-dev.txt   # runtime deps are in requirements.txt; dev adds pytest and httpx
 uvicorn app.main:app --reload          # http://127.0.0.1:8000  (SQLite in data/hisabati.db)
 pytest -q                               # 17 tests
 DATABASE_URL=postgresql://... uvicorn app.main:app   # Postgres instead of SQLite

@@ -1,0 +1,38 @@
+{
+ "invoices": 2000,
+ "seed_seconds": 9.7,
+ "results": [
+  {
+   "endpoint": "GET /api/invoices",
+   "n": 60,
+   "p50_ms": 94.9,
+   "p95_ms": 107.0
+  },
+  {
+   "endpoint": "GET /api/summary",
+   "n": 60,
+   "p50_ms": 102.0,
+   "p95_ms": 109.3
+  },
+  {
+   "endpoint": "GET /api/trial-balance",
+   "n": 60,
+   "p50_ms": 3.5,
+   "p95_ms": 3.8
+  },
+  {
+   "endpoint": "GET /api/journal",
+   "n": 20,
+   "p50_ms": 79.8,
+   "p95_ms": 91.9
+  },
+  {
+   "endpoint": "POST /api/invoices",
+   "n": 40,
+   "p50_ms": 3.3,
+   "p95_ms": 4.1
+  }
+ ],
+ "trial_balance_balanced": true,
+ "journal_lines_total_debit_pounds": 57244754.58
+}

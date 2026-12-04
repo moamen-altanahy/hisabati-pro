@@ -1,0 +1,971 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>حساباتي برو — نسخة قابلة للتنزيل</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#f4f6f8; --surface:#ffffff; --surface-2:#eef2f1; --ink:#14201d; --ink-soft:#4c5b57;
+    --line:#dde4e1; --brand:#0e7a5f; --brand-strong:#0a5c48; --brand-soft:#e2f2ec;
+    --gold:#b9822e; --gold-soft:#f7ecd9; --red:#c0392b; --red-soft:#fbe9e6;
+    --blue:#2563a8; --blue-soft:#e5eef8; --shadow:0 10px 30px rgba(16,42,36,.08);
+    --radius:14px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0d1512; --surface:#16211d; --surface-2:#1c2a25; --ink:#e8f0ed; --ink-soft:#a7bab3;
+      --line:#2a3a34; --brand:#2fbf97; --brand-strong:#5fd3b1; --brand-soft:#123128;
+      --gold:#e0aa4e; --gold-soft:#33270f; --red:#f0836f; --red-soft:#3a1d17;
+      --blue:#7db1e8; --blue-soft:#16283d; --shadow:0 10px 30px rgba(0,0,0,.35);
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"IBM Plex Sans Arabic",system-ui,"Segoe UI",Tahoma,sans-serif;line-height:1.65;font-size:16px}
+  button,[role="button"],select,input,summary{font:inherit}
+  button,select,input[type="text"],input[type="number"],input[type="date"]{min-height:44px}
+  .num{font-family:"IBM Plex Mono","IBM Plex Sans Arabic",monospace;font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:embed}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 16px 64px}
+
+  /* Top strip */
+  .topstrip{background:var(--brand-strong);color:#fff}
+  @media (prefers-color-scheme: dark){.topstrip{background:#0b2e24}}
+  .topstrip-in{max-width:1180px;margin:0 auto;padding:18px 16px;display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between}
+  .topstrip h1{margin:0;font-size:clamp(22px,4vw,30px);font-weight:700;line-height:1.3}
+  .topstrip p{margin:2px 0 0;opacity:.88;font-size:14.5px;max-width:56ch}
+  .dl-badge{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);border-radius:10px;
+    padding:10px 14px;font-size:14px;font-weight:600;display:flex;gap:8px;align-items:center}
+  .dl-badge svg{flex:none}
+
+  /* Nav tabs */
+  .tabs{position:sticky;top:0;z-index:20;background:var(--bg);padding:14px 0 10px}
+  .tabs-in{display:flex;gap:8px;flex-wrap:wrap}
+  .tab{border:1px solid var(--line);background:var(--surface);color:var(--ink-soft);border-radius:999px;
+    padding:8px 18px;cursor:pointer;font-weight:600;min-height:44px}
+  .tab:hover{border-color:var(--brand);color:var(--brand)}
+  .tab.active{background:var(--brand);border-color:var(--brand);color:#fff}
+  @media (prefers-color-scheme: dark){.tab.active{color:#06231b}}
+
+  section.view{display:none}
+  section.view.active{display:block;animation:fade .25s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion: reduce){section.view.active{animation:none} html{scroll-behavior:auto}}
+
+  h2.sec{font-size:21px;margin:22px 0 4px;display:flex;align-items:center;gap:10px}
+  h2.sec::before{content:"";width:10px;height:26px;border-radius:99px;background:var(--brand);flex:none}
+  p.sub{color:var(--ink-soft);margin:0 0 16px;font-size:14.5px}
+  .card h3{display:flex;align-items:center;gap:9px}
+  .card h3::before{content:"";width:8px;height:20px;border-radius:99px;background:var(--brand);flex:none}
+  .card.accent-gold h3::before{background:var(--gold)}
+  .card.accent-blue h3::before{background:var(--blue)}
+
+  /* KPI cards */
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-top:18px}
+  .kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow)}
+  .kpi .lbl{color:var(--ink-soft);font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px}
+  .kpi .val{font-size:27px;font-weight:700;margin-top:6px;line-height:1.25}
+  .kpi .val small{font-size:14px;color:var(--ink-soft);font-weight:600}
+  .kpi .hint{font-size:13px;color:var(--ink-soft);margin-top:2px}
+  .kpi .val.pos{color:var(--brand)} .kpi .val.neg{color:var(--red)}
+  .dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+  .dot.g{background:var(--brand)} .dot.r{background:var(--red)} .dot.b{background:var(--blue)} .dot.y{background:var(--gold)}
+
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+  @media (max-width:820px){.grid2{grid-template-columns:1fr}}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow)}
+  .card h3{margin:0 0 4px;font-size:17px}
+  .card .cap{color:var(--ink-soft);font-size:13.5px;margin:0 0 12px}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13.5px;color:var(--ink-soft);margin-top:10px}
+  .legend span{display:inline-flex;gap:6px;align-items:center}
+  .donut-wrap{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+  .donut-legend{font-size:14px;display:grid;gap:7px}
+  .donut-legend div{display:flex;gap:8px;align-items:center}
+  .donut-legend b{margin-inline-start:auto;padding-inline-start:14px}
+
+  /* Tables -> stacked cards on mobile */
+  .tbl-wrap{overflow:visible}
+  table{width:100%;border-collapse:collapse;font-size:14.5px}
+  th,td{padding:11px 10px;text-align:right;border-bottom:1px solid var(--line);vertical-align:middle}
+  th{color:var(--ink-soft);font-size:13px;font-weight:600;background:var(--surface-2)}
+  tr:last-child td{border-bottom:none}
+  .amt{font-weight:600;white-space:nowrap}
+  .pill{display:inline-block;padding:2px 11px;border-radius:999px;font-size:12.5px;font-weight:700;white-space:nowrap}
+  .pill.paid{background:var(--brand-soft);color:var(--brand-strong)}
+  .pill.part{background:var(--gold-soft);color:var(--gold)}
+  .pill.due{background:var(--red-soft);color:var(--red)}
+  .pill.sale{background:var(--blue-soft);color:var(--blue)}
+  .pill.buy{background:var(--gold-soft);color:var(--gold)}
+  .row-actions{display:flex;gap:6px;flex-wrap:wrap}
+  .btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;
+    padding:6px 14px;cursor:pointer;font-weight:600;min-height:40px}
+  .btn:hover{border-color:var(--brand);color:var(--brand)}
+  .btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+  @media (prefers-color-scheme: dark){.btn.primary{color:#06231b}}
+  .btn.primary:hover{filter:brightness(1.07);color:#fff}
+  @media (prefers-color-scheme: dark){.btn.primary:hover{color:#06231b}}
+  .btn.danger:hover{border-color:var(--red);color:var(--red)}
+  .btn.small{min-height:36px;padding:3px 12px;font-size:13.5px}
+  @media (max-width:720px){
+    table,thead,tbody,tr,td{display:block}
+    thead{display:none}
+    tr{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);margin-bottom:12px;padding:8px 6px;box-shadow:var(--shadow)}
+    td{border-bottom:1px dashed var(--line);display:flex;justify-content:space-between;gap:14px;align-items:center}
+    td:last-child{border-bottom:none}
+    td::before{content:attr(data-lbl);color:var(--ink-soft);font-size:13px;font-weight:600;flex:none}
+    td.act{justify-content:flex-start}
+    td.act::before{content:""}
+  }
+
+  /* Toolbar + forms */
+  .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:16px 0 14px}
+  .toolbar .grow{flex:1 1 200px}
+  input[type="text"],input[type="number"],input[type="date"],select{
+    background:var(--surface);border:1px solid var(--line);border-radius:10px;color:var(--ink);padding:8px 12px;width:100%}
+  input:focus,select:focus{outline:2px solid var(--brand);outline-offset:1px;border-color:var(--brand)}
+  label.f{display:grid;gap:5px;font-size:13.5px;font-weight:600;color:var(--ink-soft)}
+  .form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+  dialog{border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);
+    padding:0;width:min(620px,calc(100vw - 28px));box-shadow:0 24px 60px rgba(0,0,0,.25)}
+  dialog::backdrop{background:rgba(8,20,16,.55)}
+  .dlg-in{padding:22px}
+  .dlg-in h3{margin:0 0 4px;font-size:19px}
+  .dlg-in .cap{color:var(--ink-soft);font-size:14px;margin:0 0 16px}
+  .dlg-actions{display:flex;gap:10px;justify-content:flex-start;margin-top:18px;flex-wrap:wrap}
+  .vat-note{background:var(--brand-soft);border-radius:10px;padding:10px 14px;font-size:14px;margin-top:14px}
+  .vat-note b{color:var(--brand-strong)}
+
+  /* Parties */
+  .party-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+  .party{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow)}
+  .party h4{margin:0 0 2px;font-size:16px}
+  .party .kind{font-size:12.5px;color:var(--ink-soft)}
+  .party .bal{margin-top:10px;font-size:15px}
+  .party .bal b{font-size:19px}
+  .owe{color:var(--red)} .owed{color:var(--brand)} .clear{color:var(--ink-soft)}
+
+  /* Report */
+  .stmt{max-width:640px}
+  .stmt .line{display:flex;justify-content:space-between;gap:16px;padding:9px 2px;border-bottom:1px dashed var(--line)}
+  .stmt .line.total{border-bottom:none;border-top:2px solid var(--ink);font-weight:700;font-size:17px;margin-top:4px}
+  .stmt .line.head{font-weight:700;color:var(--brand-strong);border-bottom:1px solid var(--line);margin-top:14px}
+  .stmt .line.sub{padding-inline-start:18px;color:var(--ink-soft)}
+
+  /* About the project (bilingual) */
+  .about{margin-top:14px}
+  .about-grid{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:8px}
+  @media (max-width:820px){.about-grid{grid-template-columns:1fr}}
+  .about h4{margin:0 0 8px;font-size:16px}
+  .about .intro{font-size:14.5px;color:var(--ink-soft);margin:0 0 12px}
+  .about ul{margin:0;padding:0;list-style:none;display:grid;gap:9px;font-size:14.5px}
+  .about li{display:flex;gap:9px;align-items:flex-start}
+  .about li::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--gold);flex:none;margin-top:9px}
+  .about .en{direction:ltr;text-align:left}
+  .about .en li::before{background:var(--blue)}
+  .demo-note{margin-top:18px;background:var(--gold-soft);border-radius:10px;padding:13px 15px;font-size:14px}
+  .demo-note p{margin:0 0 7px}
+  .demo-note p:last-child{margin:0}
+  .demo-note .en{direction:ltr;text-align:left}
+
+  .note{background:var(--surface-2);border-radius:var(--radius);padding:14px 16px;font-size:14px;color:var(--ink-soft);margin-top:16px}
+  .note b{color:var(--ink)}
+  .toast{position:fixed;bottom:18px;inset-inline-start:50%;transform:translateX(50%) translateY(20px);
+    background:var(--brand-strong);color:#fff;padding:11px 20px;border-radius:12px;font-weight:600;font-size:14.5px;
+    opacity:0;pointer-events:none;transition:.25s;z-index:60;max-width:calc(100vw - 32px);text-align:center}
+  [dir="rtl"] .toast{transform:translateX(50%) translateY(20px)}
+  .toast.show{opacity:1;transform:translateX(50%) translateY(0)}
+  @media (prefers-reduced-motion: reduce){.toast{transition:none}}
+  .empty{padding:26px;text-align:center;color:var(--ink-soft)}
+  footer{margin-top:40px;color:var(--ink-soft);font-size:13.5px;text-align:center}
+</style>
+</head>
+<body>
+
+<div class="topstrip">
+  <div class="topstrip-in">
+    <div>
+      <h1>حساباتي برو — النسخة القابلة للتنزيل</h1>
+      <p>نظام محاسبة كامل يعمل داخل المتصفح: فواتير بيع وشراء بضريبة 14%، دفعات كاملة وجزئية، دفتر معاملات، عملاء وموردون، وتقارير مالية — كل الأزرار والتفاعلات شغالة هنا.</p>
+    </div>
+    <div class="dl-badge">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      ملف واحد — يفتح بأي متصفح
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+  <nav class="tabs" aria-label="أقسام النظام">
+    <div class="tabs-in" role="tablist">
+      <button class="tab active" data-view="dash" role="tab" aria-selected="true">لوحة التحكم</button>
+      <button class="tab" data-view="invoices" role="tab" aria-selected="false">الفواتير</button>
+      <button class="tab" data-view="ledger" role="tab" aria-selected="false">دفتر المعاملات</button>
+      <button class="tab" data-view="parties" role="tab" aria-selected="false">العملاء والموردون</button>
+      <button class="tab" data-view="reports" role="tab" aria-selected="false">التقارير</button>
+    </div>
+  </nav>
+
+  <!-- ===== Dashboard ===== -->
+  <section class="view active" id="view-dash">
+    <h2 class="sec" style="margin-top:6px">لوحة التحكم</h2>
+    <p class="sub">نظرة فورية على الإيرادات والمصروفات وصافي الربح والرصيد النقدي — تتحدث لحظياً مع كل فاتورة أو دفعة جديدة.</p>
+    <div class="kpis" style="margin-top:0">
+      <div class="kpi">
+        <div class="lbl"><span class="dot g"></span> إجمالي الإيرادات (شامل الضريبة)</div>
+        <div class="val pos num" id="k-rev">—</div>
+        <div class="hint">من فواتير البيع المسجلة</div>
+      </div>
+      <div class="kpi">
+        <div class="lbl"><span class="dot r"></span> إجمالي المصروفات والمشتريات</div>
+        <div class="val neg num" id="k-exp">—</div>
+        <div class="hint">مشتريات + مصروفات تشغيل</div>
+      </div>
+      <div class="kpi">
+        <div class="lbl"><span class="dot b"></span> صافي الربح</div>
+        <div class="val num" id="k-profit">—</div>
+        <div class="hint" id="k-margin">—</div>
+      </div>
+      <div class="kpi">
+        <div class="lbl"><span class="dot y"></span> الرصيد النقدي (المحصّل فعلياً)</div>
+        <div class="val num" id="k-cash">—</div>
+        <div class="hint">مدفوعات واردة − مدفوعات صادرة</div>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <h3>الإيرادات مقابل المصروفات</h3>
+        <p class="cap">آخر 6 أشهر — بالجنيه المصري</p>
+        <div id="chart-bars"></div>
+        <div class="legend">
+          <span><span class="dot g"></span> إيرادات</span>
+          <span><span class="dot r"></span> مصروفات</span>
+        </div>
+      </div>
+      <div class="card accent-gold">
+        <h3>توزيع المصروفات حسب البند</h3>
+        <p class="cap">مشتريات ومصروفات التشغيل الحالية</p>
+        <div class="donut-wrap">
+          <div id="chart-donut"></div>
+          <div class="donut-legend" id="donut-legend"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <h3>مستحقات تحتاج متابعة</h3>
+      <p class="cap">فواتير لم تُسدد بالكامل بعد — الأقرب للأقدم</p>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>الفاتورة</th><th>الطرف</th><th>النوع</th><th>الإجمالي</th><th>المتبقي</th><th>الحالة</th><th></th></tr></thead>
+        <tbody id="due-body"></tbody>
+      </table></div>
+    </div>
+
+    <div class="note">
+      <b>بيانات تجريبية للعرض:</b> النسخة تبدأ ببيانات شركة مصرية افتراضية عشان تشوف النظام شغال فوراً.
+      عدّلها أو احذف أي فاتورة وابدأ ببياناتك — كل التعديلات بتنعكس على لوحة التحكم والتقارير في نفس اللحظة.
+      التغييرات بتفضل طول ما الصفحة مفتوحة، وصدّر نسخة CSV أو JSON من قسم التقارير لو عايز تحتفظ بيها.
+    </div>
+  </section>
+
+  <!-- ===== Invoices ===== -->
+  <section class="view" id="view-invoices">
+    <h2 class="sec">الفواتير</h2>
+    <p class="sub">فواتير بيع وشراء — الضريبة 14% بتتحسب تلقائياً، والدفع ممكن يكون كامل أو جزئي.</p>
+    <div class="toolbar">
+      <div class="grow"><input type="text" id="inv-search" placeholder="ابحث برقم الفاتورة أو اسم العميل / المورد…" aria-label="بحث في الفواتير" /></div>
+      <select id="inv-filter" aria-label="تصفية الفواتير" style="width:auto;min-width:150px">
+        <option value="all">كل الفواتير</option>
+        <option value="sale">بيع فقط</option>
+        <option value="purchase">شراء فقط</option>
+        <option value="paid">مدفوعة</option>
+        <option value="part">جزئية</option>
+        <option value="due">مستحقة</option>
+      </select>
+      <button class="btn primary" id="btn-add-inv">+ فاتورة جديدة</button>
+      <button class="btn" id="btn-export-inv">تصدير CSV</button>
+    </div>
+    <div class="tbl-wrap"><table>
+      <thead><tr>
+        <th>رقم الفاتورة</th><th>التاريخ</th><th>الطرف</th><th>النوع</th>
+        <th>قبل الضريبة</th><th>الضريبة 14%</th><th>الإجمالي</th><th>المدفوع</th><th>المتبقي</th><th>الحالة</th><th>إجراءات</th>
+      </tr></thead>
+      <tbody id="inv-body"></tbody>
+    </table></div>
+    <div class="empty" id="inv-empty" hidden>لا توجد فواتير مطابقة — جرّب تعديل البحث أو أضف فاتورة جديدة.</div>
+  </section>
+
+  <!-- ===== Ledger ===== -->
+  <section class="view" id="view-ledger">
+    <h2 class="sec">دفتر المعاملات</h2>
+    <p class="sub">كل حركة مالية مسجلة: دفعات الفواتير ومصروفات التشغيل، مرتبة من الأحدث.</p>
+    <div class="toolbar">
+      <button class="btn primary" id="btn-add-exp">+ مصروف تشغيل</button>
+      <button class="btn" id="btn-export-led">تصدير CSV</button>
+    </div>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>التاريخ</th><th>البيان</th><th>الحساب</th><th>وارد (+)</th><th>صادر (−)</th><th>الرصيد الجاري</th></tr></thead>
+      <tbody id="led-body"></tbody>
+    </table></div>
+  </section>
+
+  <!-- ===== Parties ===== -->
+  <section class="view" id="view-parties">
+    <h2 class="sec">العملاء والموردون</h2>
+    <p class="sub">الأرصدة بتتحسب تلقائياً من الفواتير: «له عندنا» يعني العميل مدين بمبلغ متبقي، و«علينا له» يعني إحنا مدينين للمورد.</p>
+    <div class="toolbar">
+      <button class="btn primary" id="btn-add-party">+ طرف جديد</button>
+    </div>
+    <div class="party-grid" id="party-grid"></div>
+  </section>
+
+  <!-- ===== Reports ===== -->
+  <section class="view" id="view-reports">
+    <h2 class="sec">التقارير المالية</h2>
+    <p class="sub">قائمة الدخل ودليل الحسابات — بتتحدث لحظياً مع كل فاتورة أو دفعة.</p>
+    <div class="grid2">
+      <div class="card">
+        <h3>قائمة الدخل</h3>
+        <p class="cap">عن الفترة الحالية — بالجنيه المصري</p>
+        <div class="stmt" id="stmt"></div>
+      </div>
+      <div class="card accent-blue">
+        <h3>دليل الحسابات وأرصدتها</h3>
+        <p class="cap">مدين / دائن حسب طبيعة كل حساب</p>
+        <div class="tbl-wrap"><table>
+          <thead><tr><th>الكود</th><th>الحساب</th><th>النوع</th><th>الرصيد</th></tr></thead>
+          <tbody id="coa-body"></tbody>
+        </table></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <h3>الاحتفاظ بنسخة من بياناتك</h3>
+      <p class="cap">النسخة القابلة للتنزيل بتشتغل في المتصفح من غير سيرفر، فالبيانات بتفضل طول ما الصفحة مفتوحة. صدّر ملفاً واحتفظ بيه عندك:</p>
+      <div class="row-actions">
+        <button class="btn primary" id="btn-export-json">تنزيل نسخة احتياطية (JSON)</button>
+        <button class="btn" id="btn-export-all-csv">تنزيل كل الفواتير (CSV)</button>
+        <button class="btn danger" id="btn-reset">استعادة البيانات التجريبية</button>
+      </div>
+    </div>
+
+    <div class="card about accent-gold">
+      <h3>عن المشروع · About the Project</h3>
+      <p class="cap">حساباتي برو — نظام محاسبة عربي متكامل يعمل بالكامل داخل المتصفح، من غير سيرفر أو قاعدة بيانات.</p>
+      <div class="about-grid">
+        <div>
+          <h4>ماذا يقدم النظام؟</h4>
+          <ul>
+            <li>فواتير بيع وشراء بضريبة قيمة مضافة 14٪ تُحسب تلقائياً، مع سداد كامل أو جزئي ومتابعة للمبلغ المتبقي وحالة كل فاتورة.</li>
+            <li>دفتر معاملات يوثّق كل حركة مالية واردة وصادرة، مع الحساب والبيان ورصيد جارٍ محدّث باستمرار.</li>
+            <li>إدارة العملاء والموردين، مع أرصدة مستحقة تُحسب تلقائياً من الفواتير المفتوحة.</li>
+            <li>تقارير مالية جاهزة: قائمة دخل، ودليل حسابات بأرصدتها، وأداء شهري يعرض الإيرادات مقابل المصروفات لآخر ستة أشهر في لوحة التحكم.</li>
+            <li>تصدير الفواتير ودفتر المعاملات إلى ملفات CSV، وتنزيل نسخة احتياطية كاملة من البيانات بصيغة JSON.</li>
+          </ul>
+        </div>
+        <div class="en" lang="en" dir="ltr">
+          <h4>What does it do?</h4>
+          <p class="intro">Hisabati Pro is a complete Arabic accounting system that runs entirely in the browser — no server or database required.</p>
+          <ul>
+            <li>Sales and purchase invoices with 14% VAT calculated automatically, supporting full and partial payments with remaining-balance and status tracking for every invoice.</li>
+            <li>A transaction ledger that records every incoming and outgoing movement, with account, description, and a continuously updated running balance.</li>
+            <li>Customer and supplier management, with outstanding balances calculated automatically from open invoices.</li>
+            <li>Ready financial reports: an income statement, a chart of accounts with balances, and monthly performance comparing revenue against expenses over the last six months on the dashboard.</li>
+            <li>Export invoices and the ledger to CSV files, and download a full backup of the data in JSON format.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="demo-note">
+        <p><b>ملحوظة مهمة:</b> جميع الأسماء والأرقام والبيانات المعروضة في هذه النسخة بيانات تجريبية توضيحية أُعدّت لأغراض العرض فقط، ولا تخص شركة حقيقية ولا عملاء أو موردين حقيقيين.</p>
+        <p class="en" lang="en" dir="ltr"><b>Important note:</b> All names, figures, and data shown in this version are sample demo data prepared for presentation purposes only. They do not belong to any real company, customers, or suppliers.</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>حساباتي برو — نسخة قابلة للتنزيل تعمل بالكامل داخل المتصفح، من غير سيرفر أو قاعدة بيانات.</footer>
+</div>
+
+<!-- Add / edit invoice dialog -->
+<dialog id="dlg-invoice" aria-labelledby="dlg-inv-title">
+  <form method="dialog" class="dlg-in" id="form-invoice">
+    <h3 id="dlg-inv-title">فاتورة جديدة</h3>
+    <p class="cap">الضريبة (14%) والإجمالي والمتبقي بيتحسبوا تلقائياً.</p>
+    <div class="form-grid">
+      <label class="f">نوع الفاتورة
+        <select id="f-type">
+          <option value="sale">بيع (لعميل)</option>
+          <option value="purchase">شراء (من مورد)</option>
+        </select>
+      </label>
+      <label class="f">الطرف (عميل / مورد)
+        <select id="f-party"></select>
+      </label>
+      <label class="f">التاريخ
+        <input type="date" id="f-date" required />
+      </label>
+      <label class="f">المبلغ قبل الضريبة (جنيه)
+        <input type="number" id="f-amount" min="1" step="0.01" required placeholder="مثال: 10000" />
+      </label>
+      <label class="f">المدفوع الآن (جنيه)
+        <input type="number" id="f-paid" min="0" step="0.01" value="0" />
+      </label>
+      <label class="f">وصف (اختياري)
+        <input type="text" id="f-desc" placeholder="مثال: أجهزة مطبخ — دفعة أولى" />
+      </label>
+    </div>
+    <div class="vat-note" id="vat-preview">أدخل المبلغ عشان تشوف الإجمالي شامل الضريبة.</div>
+    <div class="dlg-actions">
+      <button type="submit" class="btn primary" id="f-submit">حفظ الفاتورة</button>
+      <button type="button" class="btn" data-close>إلغاء</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Payment dialog -->
+<dialog id="dlg-pay" aria-labelledby="dlg-pay-title">
+  <form method="dialog" class="dlg-in" id="form-pay">
+    <h3 id="dlg-pay-title">تسجيل دفعة</h3>
+    <p class="cap" id="pay-cap">—</p>
+    <div class="form-grid">
+      <label class="f">مبلغ الدفعة (جنيه)
+        <input type="number" id="p-amount" min="1" step="0.01" required />
+      </label>
+      <label class="f">التاريخ
+        <input type="date" id="p-date" required />
+      </label>
+    </div>
+    <div class="dlg-actions">
+      <button type="submit" class="btn primary">تأكيد الدفعة</button>
+      <button type="button" class="btn" id="p-full">سداد المبلغ كاملاً</button>
+      <button type="button" class="btn" data-close>إلغاء</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Expense dialog -->
+<dialog id="dlg-exp" aria-labelledby="dlg-exp-title">
+  <form method="dialog" class="dlg-in" id="form-exp">
+    <h3 id="dlg-exp-title">مصروف تشغيل جديد</h3>
+    <p class="cap">إيجار، رواتب، مرافق، تسويق… بيظهر فوراً في الدفتر وقائمة الدخل.</p>
+    <div class="form-grid">
+      <label class="f">بند المصروف
+        <select id="e-cat">
+          <option>رواتب وأجور</option><option>إيجار</option><option>كهرباء ومرافق</option>
+          <option>تسويق وإعلانات</option><option>نقل وشحن</option><option>مصروفات أخرى</option>
+        </select>
+      </label>
+      <label class="f">المبلغ (جنيه)
+        <input type="number" id="e-amount" min="1" step="0.01" required placeholder="مثال: 5000" />
+      </label>
+      <label class="f">التاريخ
+        <input type="date" id="e-date" required />
+      </label>
+      <label class="f">بيان (اختياري)
+        <input type="text" id="e-desc" placeholder="مثال: إيجار المخزن — يناير" />
+      </label>
+    </div>
+    <div class="dlg-actions">
+      <button type="submit" class="btn primary">حفظ المصروف</button>
+      <button type="button" class="btn" data-close>إلغاء</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Party dialog -->
+<dialog id="dlg-party" aria-labelledby="dlg-party-title">
+  <form method="dialog" class="dlg-in" id="form-party">
+    <h3 id="dlg-party-title">طرف جديد</h3>
+    <p class="cap">عميل أو مورد — هيظهر في قائمة أطراف الفواتير فوراً.</p>
+    <div class="form-grid">
+      <label class="f">الاسم
+        <input type="text" id="pt-name" required placeholder="مثال: شركة النيل للتوريدات" />
+      </label>
+      <label class="f">النوع
+        <select id="pt-kind">
+          <option value="customer">عميل</option>
+          <option value="supplier">مورد</option>
+        </select>
+      </label>
+      <label class="f">رقم الهاتف (اختياري)
+        <input type="text" id="pt-phone" placeholder="01xxxxxxxxx" />
+      </label>
+    </div>
+    <div class="dlg-actions">
+      <button type="submit" class="btn primary">إضافة الطرف</button>
+      <button type="button" class="btn" data-close>إلغاء</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+/* ============================== Data ============================== */
+var VAT = 0.14;
+var seedParties = [
+  {id:"c1", name:"شركة الأمل للتجارة", kind:"customer", phone:"0100 123 4567"},
+  {id:"c2", name:"مؤسسة النور للتوزيع", kind:"customer", phone:"0111 234 8890"},
+  {id:"c3", name:"محلات الفتح", kind:"customer", phone:"0122 778 3401"},
+  {id:"c4", name:"شركة الدلتا للاستيراد", kind:"customer", phone:"0109 665 2210"},
+  {id:"c5", name:"أ. كريم سامي", kind:"customer", phone:"0155 903 1174"},
+  {id:"c6", name:"شركة المستقبل للأجهزة", kind:"customer", phone:"0106 441 9082"},
+  {id:"s1", name:"المتحدة للتوريدات", kind:"supplier", phone:"0223 456 781"},
+  {id:"s2", name:"شركة الخامات الحديثة", kind:"supplier", phone:"0227 901 334"},
+  {id:"s3", name:"مكتب الإمداد اللوجستي", kind:"supplier", phone:"0233 812 556"}
+];
+/* paid = amount already settled against the invoice total (incl. VAT) */
+var seedInvoices = [
+  {id:"INV-1001", type:"sale",     partyId:"c1", date:"2026-11-02", desc:"أجهزة مطبخ — طلب جملة", amount:45000, paid:51300},
+  {id:"INV-1002", type:"sale",     partyId:"c2", date:"2026-11-06", desc:"أدوات منزلية", amount:28500, paid:15000},
+  {id:"INV-1003", type:"sale",     partyId:"c3", date:"2026-11-11", desc:"أجهزة كهربائية", amount:62000, paid:70680},
+  {id:"INV-1004", type:"sale",     partyId:"c4", date:"2026-11-15", desc:"مستلزمات مكتبية", amount:19750, paid:0},
+  {id:"INV-1005", type:"sale",     partyId:"c5", date:"2026-11-19", desc:"قلاية هوائية + خلاط", amount:12300, paid:14022},
+  {id:"INV-1006", type:"sale",     partyId:"c6", date:"2026-11-23", desc:"شاشات وأجهزة صوت", amount:54000, paid:30000},
+  {id:"PUR-501",  type:"purchase", partyId:"s1", date:"2026-11-04", desc:"بضاعة — دفعة نوفمبر", amount:32000, paid:36480},
+  {id:"PUR-502",  type:"purchase", partyId:"s2", date:"2026-11-13", desc:"خامات تغليف", amount:18400, paid:10000},
+  {id:"PUR-503",  type:"purchase", partyId:"s3", date:"2026-11-21", desc:"خدمات شحن وتخزين", amount:9600, paid:0}
+];
+var seedExpenses = [
+  {id:"e1", date:"2026-11-01", cat:"إيجار", desc:"إيجار المخزن والمكتب — نوفمبر", amount:15000},
+  {id:"e2", date:"2026-11-05", cat:"رواتب وأجور", desc:"رواتب فريق المبيعات والمخزن", amount:38000},
+  {id:"e3", date:"2026-11-09", cat:"كهرباء ومرافق", desc:"فواتير كهرباء ومياه وإنترنت", amount:4200},
+  {id:"e4", date:"2026-11-16", cat:"تسويق وإعلانات", desc:"حملة إعلانات ممولة", amount:8500},
+  {id:"e5", date:"2026-11-20", cat:"نقل وشحن", desc:"شحن طلبات المحافظات", amount:6300}
+];
+/* Monthly trend — revenues include VAT; the 6 months sum exactly to the
+   dashboard totals (revenue 252,567 · expenses 140,400) for the seed data. */
+var monthly = [
+  {m:"يونيو", rev:32000, exp:18400},
+  {m:"يوليو", rev:36500, exp:20100},
+  {m:"أغسطس", rev:39800, exp:22300},
+  {m:"سبتمبر", rev:44200, exp:24600},
+  {m:"أكتوبر", rev:47500, exp:26900},
+  {m:"نوفمبر", rev:52567, exp:28100}
+];
+
+var state = null;
+function clone(o){ return JSON.parse(JSON.stringify(o)); }
+function resetState(){
+  state = { parties: clone(seedParties), invoices: clone(seedInvoices), expenses: clone(seedExpenses), seq:{sale:1007, purchase:504, party:100, exp:100} };
+}
+resetState();
+
+/* ============================== Helpers ============================== */
+function fmt(n){ return Math.round(n).toLocaleString("en-US"); }
+function egp(n){ return fmt(n) + " ج.م"; }
+function invTotal(inv){ return inv.amount * (1 + VAT); }
+function invVat(inv){ return inv.amount * VAT; }
+function invDue(inv){ return Math.max(0, invTotal(inv) - inv.paid); }
+function invStatus(inv){
+  if (inv.paid <= 0) return "due";
+  if (invDue(inv) <= 0.5) return "paid";
+  return "part";
+}
+var STATUS_TXT = {paid:"مدفوعة", part:"جزئية", due:"مستحقة"};
+function partyById(id){ for (var i=0;i<state.parties.length;i++) if (state.parties[i].id===id) return state.parties[i]; return {name:"—", kind:"customer"}; }
+function todayStr(){ var d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+var toastTimer = null;
+function toast(msg){
+  var t = document.getElementById("toast");
+  t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 2600);
+}
+function download(name, content, mime){
+  var blob = new Blob(["\ufeff" + content], {type: mime || "text/plain;charset=utf-8"});
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 400);
+}
+function csvCell(v){ v = String(v==null?"":v); return '"' + v.replace(/"/g,'""') + '"'; }
+
+/* ============================== Totals ============================== */
+function totals(){
+  var rev=0, revPaid=0, pur=0, purPaid=0, revNet=0, purNet=0;
+  state.invoices.forEach(function(inv){
+    if (inv.type==="sale"){ rev += invTotal(inv); revNet += inv.amount; revPaid += inv.paid; }
+    else { pur += invTotal(inv); purNet += inv.amount; purPaid += inv.paid; }
+  });
+  var opex = state.expenses.reduce(function(s,e){ return s + e.amount; }, 0);
+  var exp = pur + opex;
+  /* Profit excludes VAT: VAT is a pass-through tax, not income or cost. */
+  return { rev:rev, revPaid:revPaid, pur:pur, purPaid:purPaid, revNet:revNet, purNet:purNet, opex:opex, exp:exp,
+           profit: (revNet - purNet) - opex, cash: revPaid - purPaid - opex,
+           dueIn: rev - revPaid, dueOut: pur - purPaid };
+}
+
+/* ============================== Render: dashboard ============================== */
+function renderDash(){
+  var t = totals();
+  document.getElementById("k-rev").innerHTML = fmt(t.rev) + " <small>ج.م</small>";
+  document.getElementById("k-exp").innerHTML = fmt(t.exp) + " <small>ج.م</small>";
+  var kp = document.getElementById("k-profit");
+  kp.innerHTML = fmt(t.profit) + " <small>ج.م</small>";
+  kp.className = "val num " + (t.profit >= 0 ? "pos" : "neg");
+  document.getElementById("k-margin").textContent = t.revNet > 0
+    ? "هامش ربح " + (t.profit / t.revNet * 100).toFixed(1) + "% · الضريبة لا تدخل في الربح" : "—";
+  document.getElementById("k-cash").innerHTML = fmt(t.cash) + " <small>ج.م</small>";
+
+  /* bar chart */
+  var max = 0;
+  monthly.forEach(function(r){ max = Math.max(max, r.rev, r.exp); });
+  var W = 560, H = 230, base = 195, bw = 24, groupW = 84;
+  var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="رسم بياني للإيرادات والمصروفات آخر 6 أشهر">';
+  svg += '<line x1="34" y1="' + base + '" x2="' + (W-6) + '" y2="' + base + '" stroke="var(--line)" stroke-width="1.5"/>';
+  monthly.forEach(function(r, i){
+    var x = 44 + i * groupW;
+    var rh = Math.round(r.rev / max * 150), eh = Math.round(r.exp / max * 150);
+    svg += '<rect x="' + x + '" y="' + (base - rh) + '" width="' + bw + '" height="' + rh + '" rx="4" fill="var(--brand)"><title>' + r.m + ' — إيرادات ' + fmt(r.rev) + ' ج.م</title></rect>';
+    svg += '<rect x="' + (x + bw + 5) + '" y="' + (base - eh) + '" width="' + bw + '" height="' + eh + '" rx="4" fill="var(--red)" opacity="0.75"><title>' + r.m + ' — مصروفات ' + fmt(r.exp) + ' ج.م</title></rect>';
+    svg += '<text x="' + (x + bw) + '" y="' + (base + 22) + '" text-anchor="middle" font-size="12.5" fill="var(--ink-soft)">' + r.m + '</text>';
+    svg += '<text x="' + (x + bw/2) + '" y="' + (base - rh - 6) + '" text-anchor="middle" font-size="11" fill="var(--brand-strong)" font-weight="700">' + Math.round(r.rev/1000) + 'k</text>';
+  });
+  svg += "</svg>";
+  document.getElementById("chart-bars").innerHTML = svg;
+
+  /* donut: expense breakdown */
+  var cats = {};
+  state.invoices.forEach(function(inv){ if (inv.type==="purchase"){ cats["مشتريات وبضاعة"] = (cats["مشتريات وبضاعة"]||0) + invTotal(inv); } });
+  state.expenses.forEach(function(e){ cats[e.cat] = (cats[e.cat]||0) + e.amount; });
+  var palette = ["#0e7a5f","#b9822e","#2563a8","#c0392b","#7a5fa0","#4c7a3f","#8a6d3b"];
+  var entries = Object.keys(cats).map(function(k){ return {k:k, v:cats[k]}; }).sort(function(a,b){ return b.v - a.v; });
+  var sum = entries.reduce(function(s,e){ return s + e.v; }, 0) || 1;
+  var R = 62, C = 2 * Math.PI * R, off = 0;
+  var dsvg = '<svg viewBox="0 0 160 160" width="150" height="150" role="img" aria-label="توزيع المصروفات حسب البند">';
+  entries.forEach(function(e, i){
+    var frac = e.v / sum;
+    dsvg += '<circle cx="80" cy="80" r="' + R + '" fill="none" stroke="' + palette[i % palette.length] + '" stroke-width="24" stroke-dasharray="' + (frac * C) + " " + C + '" stroke-dashoffset="' + (-off * C) + '" transform="rotate(-90 80 80)"><title>' + esc(e.k) + ": " + fmt(e.v) + " ج.م</title></circle>";
+    off += frac;
+  });
+  dsvg += '<text x="80" y="76" text-anchor="middle" font-size="13" fill="var(--ink-soft)">الإجمالي</text>';
+  dsvg += '<text x="80" y="97" text-anchor="middle" font-size="16" font-weight="700" fill="var(--ink)">' + fmt(sum) + '</text>';
+  dsvg += "</svg>";
+  document.getElementById("chart-donut").innerHTML = dsvg;
+  document.getElementById("donut-legend").innerHTML = entries.map(function(e, i){
+    return '<div><span class="dot" style="background:' + palette[i % palette.length] + '"></span>' + esc(e.k) +
+      '<b class="num">' + fmt(e.v) + " ج.م</b></div>";
+  }).join("");
+
+  /* dues table */
+  var dues = state.invoices.filter(function(inv){ return invStatus(inv) !== "paid"; })
+    .sort(function(a,b){ return a.date < b.date ? -1 : 1; });
+  document.getElementById("due-body").innerHTML = dues.length ? dues.map(function(inv){
+    var p = partyById(inv.partyId), st = invStatus(inv);
+    return "<tr>" +
+      '<td data-lbl="الفاتورة"><b>' + esc(inv.id) + "</b></td>" +
+      '<td data-lbl="الطرف">' + esc(p.name) + "</td>" +
+      '<td data-lbl="النوع"><span class="pill ' + (inv.type==="sale"?"sale":"buy") + '">' + (inv.type==="sale"?"بيع":"شراء") + "</span></td>" +
+      '<td data-lbl="الإجمالي" class="amt num">' + fmt(invTotal(inv)) + "</td>" +
+      '<td data-lbl="المتبقي" class="amt num">' + fmt(invDue(inv)) + "</td>" +
+      '<td data-lbl="الحالة"><span class="pill ' + st + '">' + STATUS_TXT[st] + "</span></td>" +
+      '<td class="act"><button class="btn small" data-pay="' + esc(inv.id) + '">تسجيل دفعة</button></td></tr>';
+  }).join("") : '<tr><td colspan="7" class="empty">لا توجد مستحقات مفتوحة — كل الفواتير مسددة 🎉</td></tr>';
+}
+
+/* ============================== Render: invoices ============================== */
+function renderInvoices(){
+  var q = document.getElementById("inv-search").value.trim();
+  var f = document.getElementById("inv-filter").value;
+  var rows = state.invoices.slice().sort(function(a,b){ return a.date < b.date ? 1 : -1; }).filter(function(inv){
+    var p = partyById(inv.partyId), st = invStatus(inv);
+    if (f === "sale" && inv.type !== "sale") return false;
+    if (f === "purchase" && inv.type !== "purchase") return false;
+    if ((f === "paid" || f === "part" || f === "due") && st !== f) return false;
+    if (q && inv.id.toLowerCase().indexOf(q.toLowerCase()) === -1 && p.name.indexOf(q) === -1 && (inv.desc||"").indexOf(q) === -1) return false;
+    return true;
+  });
+  document.getElementById("inv-empty").hidden = rows.length > 0;
+  document.getElementById("inv-body").innerHTML = rows.map(function(inv){
+    var p = partyById(inv.partyId), st = invStatus(inv);
+    var actions = "";
+    if (st !== "paid") actions += '<button class="btn small" data-pay="' + esc(inv.id) + '">دفعة</button> ';
+    actions += '<button class="btn small danger" data-del="' + esc(inv.id) + '">حذف</button>';
+    return "<tr>" +
+      '<td data-lbl="رقم الفاتورة"><b>' + esc(inv.id) + "</b>" + (inv.desc ? '<div style="color:var(--ink-soft);font-size:12.5px">' + esc(inv.desc) + "</div>" : "") + "</td>" +
+      '<td data-lbl="التاريخ" class="num">' + esc(inv.date) + "</td>" +
+      '<td data-lbl="الطرف">' + esc(p.name) + "</td>" +
+      '<td data-lbl="النوع"><span class="pill ' + (inv.type==="sale"?"sale":"buy") + '">' + (inv.type==="sale"?"بيع":"شراء") + "</span></td>" +
+      '<td data-lbl="قبل الضريبة" class="amt num">' + fmt(inv.amount) + "</td>" +
+      '<td data-lbl="الضريبة" class="amt num">' + fmt(invVat(inv)) + "</td>" +
+      '<td data-lbl="الإجمالي" class="amt num">' + fmt(invTotal(inv)) + "</td>" +
+      '<td data-lbl="المدفوع" class="amt num">' + fmt(inv.paid) + "</td>" +
+      '<td data-lbl="المتبقي" class="amt num">' + fmt(invDue(inv)) + "</td>" +
+      '<td data-lbl="الحالة"><span class="pill ' + st + '">' + STATUS_TXT[st] + "</span></td>" +
+      '<td data-lbl="" class="act"><div class="row-actions">' + actions + "</div></td></tr>";
+  }).join("");
+}
+
+/* ============================== Render: ledger ============================== */
+function ledgerEntries(){
+  var rows = [];
+  state.invoices.forEach(function(inv){
+    if (inv.paid > 0){
+      var p = partyById(inv.partyId);
+      rows.push({ date: inv.date, desc: (inv.type==="sale" ? "تحصيل من " : "سداد إلى ") + p.name + " — فاتورة " + inv.id,
+        acct: inv.type==="sale" ? "إيرادات المبيعات" : "المشتريات",
+        inAmt: inv.type==="sale" ? inv.paid : 0, outAmt: inv.type==="purchase" ? inv.paid : 0 });
+    }
+  });
+  state.expenses.forEach(function(e){
+    rows.push({ date: e.date, desc: e.desc || e.cat, acct: e.cat, inAmt: 0, outAmt: e.amount, expId: e.id });
+  });
+  rows.sort(function(a,b){ return a.date < b.date ? -1 : (a.date > b.date ? 1 : 0); });
+  var bal = 0;
+  rows.forEach(function(r){ bal += r.inAmt - r.outAmt; r.balance = bal; });
+  return rows.reverse();
+}
+function renderLedger(){
+  var rows = ledgerEntries();
+  document.getElementById("led-body").innerHTML = rows.length ? rows.map(function(r){
+    return "<tr>" +
+      '<td data-lbl="التاريخ" class="num">' + esc(r.date) + "</td>" +
+      '<td data-lbl="البيان">' + esc(r.desc) + (r.expId ? ' <button class="btn small danger" data-delexp="' + esc(r.expId) + '">حذف</button>' : "") + "</td>" +
+      '<td data-lbl="الحساب">' + esc(r.acct) + "</td>" +
+      '<td data-lbl="وارد" class="amt num" style="color:var(--brand)">' + (r.inAmt ? "+" + fmt(r.inAmt) : "—") + "</td>" +
+      '<td data-lbl="صادر" class="amt num" style="color:var(--red)">' + (r.outAmt ? "−" + fmt(r.outAmt) : "—") + "</td>" +
+      '<td data-lbl="الرصيد" class="amt num">' + fmt(r.balance) + "</td></tr>";
+  }).join("") : '<tr><td colspan="6" class="empty">لا توجد معاملات بعد.</td></tr>';
+}
+
+/* ============================== Render: parties ============================== */
+function partyBalance(p){
+  var bal = 0;
+  state.invoices.forEach(function(inv){ if (inv.partyId === p.id) bal += invDue(inv); });
+  return bal;
+}
+function renderParties(){
+  document.getElementById("party-grid").innerHTML = state.parties.map(function(p){
+    var bal = partyBalance(p);
+    var cls = bal <= 0.5 ? "clear" : (p.kind === "customer" ? "owed" : "owe");
+    var lbl = bal <= 0.5 ? "لا يوجد رصيد مستحق" : (p.kind === "customer" ? "له عندنا (مستحق التحصيل)" : "علينا له (مستحق السداد)");
+    return '<div class="party"><h4>' + esc(p.name) + '</h4>' +
+      '<div class="kind">' + (p.kind === "customer" ? "عميل" : "مورد") + (p.phone ? " · " + esc(p.phone) : "") + "</div>" +
+      '<div class="bal ' + cls + '">' + lbl + (bal > 0.5 ? ' — <b class="num">' + fmt(bal) + " ج.م</b>" : "") + "</div></div>";
+  }).join("");
+}
+
+/* ============================== Render: reports ============================== */
+function renderReports(){
+  var t = totals();
+  var salesNet = 0, purNet = 0;
+  state.invoices.forEach(function(inv){
+    if (inv.type === "sale") salesNet += inv.amount; else purNet += inv.amount;
+  });
+  var salesVat = salesNet * VAT, purVat = purNet * VAT;
+  var gross = salesNet - purNet;
+  var byCat = {};
+  state.expenses.forEach(function(e){ byCat[e.cat] = (byCat[e.cat]||0) + e.amount; });
+  var catLines = Object.keys(byCat).sort().map(function(k){
+    return '<div class="line sub"><span>' + esc(k) + '</span><span class="num">' + fmt(byCat[k]) + "</span></div>";
+  }).join("");
+  document.getElementById("stmt").innerHTML =
+    '<div class="line head"><span>الإيرادات</span><span></span></div>' +
+    '<div class="line sub"><span>مبيعات (قبل الضريبة)</span><span class="num">' + fmt(salesNet) + "</span></div>" +
+    '<div class="line"><span>إجمالي الإيرادات</span><span class="num">' + fmt(salesNet) + "</span></div>" +
+    '<div class="line head"><span>تكلفة البضاعة المباعة</span><span></span></div>' +
+    '<div class="line sub"><span>مشتريات (قبل الضريبة)</span><span class="num">(' + fmt(purNet) + ")</span></div>" +
+    '<div class="line"><span>مجمل الربح</span><span class="num">' + fmt(gross) + "</span></div>" +
+    '<div class="line head"><span>مصروفات التشغيل</span><span></span></div>' + catLines +
+    '<div class="line"><span>إجمالي مصروفات التشغيل</span><span class="num">(' + fmt(t.opex) + ")</span></div>" +
+    '<div class="line total"><span>صافي الربح</span><span class="num">' + fmt(gross - t.opex) + "</span></div>" +
+    '<p class="cap" style="margin-top:10px">ملحوظة: صافي الربح هنا = مجمل الربح − مصروفات التشغيل. ضريبة القيمة المضافة لا تدخل في الربح؛ رصيدها المستحق للدولة يظهر في دليل الحسابات.</p>';
+
+  var coa = [
+    {code:"1010", name:"النقدية (المحصّل فعلياً)", type:"أصول", bal:t.cash},
+    {code:"1020", name:"العملاء — ذمم مدينة (متبقي التحصيل)", type:"أصول", bal:t.dueIn},
+    {code:"1030", name:"ضريبة مدخلات قابلة للخصم", type:"أصول", bal:purVat},
+    {code:"2010", name:"الموردون — ذمم دائنة (متبقي السداد)", type:"خصوم", bal:t.dueOut},
+    {code:"2020", name:"ضريبة قيمة مضافة مستحقة", type:"خصوم", bal:Math.max(0, salesVat - purVat)},
+    {code:"4010", name:"إيرادات المبيعات", type:"إيرادات", bal:salesNet},
+    {code:"5010", name:"المشتريات", type:"مصروفات", bal:purNet},
+    {code:"5020", name:"مصروفات التشغيل", type:"مصروفات", bal:t.opex}
+  ];
+  document.getElementById("coa-body").innerHTML = coa.map(function(a){
+    return "<tr><td data-lbl='الكود' class='num'>" + a.code + "</td><td data-lbl='الحساب'>" + a.name +
+      "</td><td data-lbl='النوع'>" + a.type + "</td><td data-lbl='الرصيد' class='amt num'>" + fmt(a.bal) + "</td></tr>";
+  }).join("");
+}
+
+function renderAll(){ renderDash(); renderInvoices(); renderLedger(); renderParties(); renderReports(); }
+
+/* ============================== Tabs ============================== */
+document.querySelectorAll(".tab").forEach(function(tab){
+  tab.addEventListener("click", function(){
+    document.querySelectorAll(".tab").forEach(function(x){ x.classList.remove("active"); x.setAttribute("aria-selected","false"); });
+    tab.classList.add("active"); tab.setAttribute("aria-selected","true");
+    document.querySelectorAll(".view").forEach(function(v){ v.classList.remove("active"); });
+    document.getElementById("view-" + tab.getAttribute("data-view")).classList.add("active");
+  });
+});
+function gotoView(name){
+  document.querySelector('.tab[data-view="' + name + '"]').click();
+}
+
+/* ============================== Dialogs ============================== */
+function openDlg(id){ var d = document.getElementById(id); if (typeof d.showModal === "function") d.showModal(); else d.setAttribute("open",""); }
+document.querySelectorAll("[data-close]").forEach(function(b){
+  b.addEventListener("click", function(){ b.closest("dialog").close(); });
+});
+function fillPartyOptions(sel, kind){
+  sel.innerHTML = state.parties.filter(function(p){ return !kind || p.kind === kind; })
+    .map(function(p){ return '<option value="' + esc(p.id) + '">' + esc(p.name) + " (" + (p.kind==="customer"?"عميل":"مورد") + ")</option>"; }).join("");
+}
+
+/* --- invoice form --- */
+var fType = document.getElementById("f-type"), fParty = document.getElementById("f-party"),
+    fAmount = document.getElementById("f-amount"), fPaid = document.getElementById("f-paid");
+function syncPartyByType(){ fillPartyOptions(fParty, fType.value === "sale" ? "customer" : "supplier"); }
+function syncVatPreview(){
+  var amt = parseFloat(fAmount.value) || 0;
+  document.getElementById("vat-preview").innerHTML = amt > 0
+    ? "قبل الضريبة: <b>" + fmt(amt) + " ج.م</b> · الضريبة 14%: <b>" + fmt(amt * VAT) + " ج.م</b> · الإجمالي: <b>" + fmt(amt * (1 + VAT)) + " ج.م</b>"
+    : "أدخل المبلغ عشان تشوف الإجمالي شامل الضريبة.";
+}
+fType.addEventListener("change", syncPartyByType);
+fAmount.addEventListener("input", syncVatPreview);
+document.getElementById("btn-add-inv").addEventListener("click", function(){
+  syncPartyByType();
+  document.getElementById("f-date").value = todayStr();
+  fAmount.value = ""; fPaid.value = 0; document.getElementById("f-desc").value = "";
+  syncVatPreview(); openDlg("dlg-invoice");
+});
+document.getElementById("form-invoice").addEventListener("submit", function(ev){
+  ev.preventDefault();
+  var amt = parseFloat(fAmount.value);
+  if (!amt || amt <= 0){ toast("أدخل مبلغاً صحيحاً للفاتورة"); return; }
+  var paid = Math.min(parseFloat(fPaid.value) || 0, amt * (1 + VAT));
+  var type = fType.value;
+  var id = type === "sale" ? "INV-" + (state.seq.sale++) : "PUR-" + (state.seq.purchase++);
+  state.invoices.push({ id:id, type:type, partyId:fParty.value,
+    date: document.getElementById("f-date").value || todayStr(),
+    desc: document.getElementById("f-desc").value.trim(), amount: amt, paid: paid });
+  document.getElementById("dlg-invoice").close();
+  renderAll();
+  toast("تمت إضافة الفاتورة " + id + " بنجاح");
+});
+
+/* --- payment --- */
+var payTarget = null;
+function openPay(id){
+  var inv = null;
+  state.invoices.forEach(function(x){ if (x.id === id) inv = x; });
+  if (!inv) return;
+  payTarget = inv;
+  var p = partyById(inv.partyId);
+  document.getElementById("pay-cap").textContent = "فاتورة " + inv.id + " — " + p.name + " · الإجمالي " + egp(invTotal(inv)) + " · المدفوع " + egp(inv.paid) + " · المتبقي " + egp(invDue(inv));
+  document.getElementById("p-amount").value = "";
+  document.getElementById("p-amount").max = Math.round(invDue(inv));
+  document.getElementById("p-date").value = todayStr();
+  openDlg("dlg-pay");
+}
+document.getElementById("p-full").addEventListener("click", function(){
+  if (payTarget) document.getElementById("p-amount").value = Math.round(invDue(payTarget));
+});
+document.getElementById("form-pay").addEventListener("submit", function(ev){
+  ev.preventDefault();
+  if (!payTarget) return;
+  var amt = parseFloat(document.getElementById("p-amount").value);
+  if (!amt || amt <= 0){ toast("أدخل مبلغ دفعة صحيح"); return; }
+  payTarget.paid = Math.min(payTarget.paid + amt, invTotal(payTarget));
+  var id = payTarget.id; payTarget = null;
+  document.getElementById("dlg-pay").close();
+  renderAll();
+  toast("تم تسجيل الدفعة على الفاتورة " + id);
+});
+
+/* --- expense --- */
+document.getElementById("btn-add-exp").addEventListener("click", function(){
+  document.getElementById("e-date").value = todayStr();
+  document.getElementById("e-amount").value = ""; document.getElementById("e-desc").value = "";
+  openDlg("dlg-exp");
+});
+document.getElementById("form-exp").addEventListener("submit", function(ev){
+  ev.preventDefault();
+  var amt = parseFloat(document.getElementById("e-amount").value);
+  if (!amt || amt <= 0){ toast("أدخل مبلغاً صحيحاً للمصروف"); return; }
+  state.expenses.push({ id:"e" + (state.seq.exp++), date: document.getElementById("e-date").value || todayStr(),
+    cat: document.getElementById("e-cat").value, desc: document.getElementById("e-desc").value.trim(), amount: amt });
+  document.getElementById("dlg-exp").close();
+  renderAll();
+  toast("تمت إضافة المصروف إلى الدفتر");
+});
+
+/* --- party --- */
+document.getElementById("btn-add-party").addEventListener("click", function(){
+  document.getElementById("pt-name").value = ""; document.getElementById("pt-phone").value = "";
+  openDlg("dlg-party");
+});
+document.getElementById("form-party").addEventListener("submit", function(ev){
+  ev.preventDefault();
+  var name = document.getElementById("pt-name").value.trim();
+  if (!name){ toast("أدخل اسم الطرف"); return; }
+  state.parties.push({ id:"p" + (state.seq.party++), name:name,
+    kind: document.getElementById("pt-kind").value, phone: document.getElementById("pt-phone").value.trim() });
+  document.getElementById("dlg-party").close();
+  renderAll();
+  toast("تمت إضافة «" + name + "» بنجاح");
+});
+
+/* --- delegated row actions (pay / delete) --- */
+document.addEventListener("click", function(ev){
+  var payBtn = ev.target.closest("[data-pay]");
+  if (payBtn){ openPay(payBtn.getAttribute("data-pay")); return; }
+  var delBtn = ev.target.closest("[data-del]");
+  if (delBtn){
+    var id = delBtn.getAttribute("data-del");
+    state.invoices = state.invoices.filter(function(x){ return x.id !== id; });
+    renderAll(); toast("تم حذف الفاتورة " + id); return;
+  }
+  var delExp = ev.target.closest("[data-delexp]");
+  if (delExp){
+    var eid = delExp.getAttribute("data-delexp");
+    state.expenses = state.expenses.filter(function(x){ return x.id !== eid; });
+    renderAll(); toast("تم حذف المصروف من الدفتر"); return;
+  }
+});
+
+/* --- filters --- */
+document.getElementById("inv-search").addEventListener("input", renderInvoices);
+document.getElementById("inv-filter").addEventListener("change", renderInvoices);
+
+/* ============================== Exports ============================== */
+function invoicesCSV(){
+  var lines = [["رقم الفاتورة","التاريخ","النوع","الطرف","الوصف","قبل الضريبة","الضريبة 14%","الإجمالي","المدفوع","المتبقي","الحالة"].join(",")];
+  state.invoices.forEach(function(inv){
+    var p = partyById(inv.partyId), st = invStatus(inv);
+    lines.push([inv.id, inv.date, inv.type==="sale"?"بيع":"شراء", p.name, inv.desc||"", Math.round(inv.amount),
+      Math.round(invVat(inv)), Math.round(invTotal(inv)), Math.round(inv.paid), Math.round(invDue(inv)), STATUS_TXT[st]].map(csvCell).join(","));
+  });
+  return lines.join("\r\n");
+}
+function ledgerCSV(){
+  var lines = [["التاريخ","البيان","الحساب","وارد","صادر","الرصيد"].join(",")];
+  ledgerEntries().slice().reverse().forEach(function(r){
+    lines.push([r.date, r.desc, r.acct, r.inAmt || "", r.outAmt || "", Math.round(r.balance)].map(csvCell).join(","));
+  });
+  return lines.join("\r\n");
+}
+document.getElementById("btn-export-inv").addEventListener("click", function(){ download("hisabati-invoices.csv", invoicesCSV(), "text/csv;charset=utf-8"); toast("تم تنزيل ملف الفواتير CSV"); });
+document.getElementById("btn-export-all-csv").addEventListener("click", function(){ download("hisabati-invoices.csv", invoicesCSV(), "text/csv;charset=utf-8"); toast("تم تنزيل ملف الفواتير CSV"); });
+document.getElementById("btn-export-led").addEventListener("click", function(){ download("hisabati-ledger.csv", ledgerCSV(), "text/csv;charset=utf-8"); toast("تم تنزيل دفتر المعاملات CSV"); });
+document.getElementById("btn-export-json").addEventListener("click", function(){
+  download("hisabati-backup.json", JSON.stringify(state, null, 2), "application/json;charset=utf-8");
+  toast("تم تنزيل النسخة الاحتياطية JSON");
+});
+document.getElementById("btn-reset").addEventListener("click", function(){
+  resetState(); renderAll(); gotoView("dash");
+  toast("تمت استعادة البيانات التجريبية الأصلية");
+});
+
+renderAll();
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="260" viewBox="0 0 900 260" font-family="Arial, sans-serif">
+<rect width="900" height="260" fill="#ffffff"/>
+<g fill="#e2f2ec" stroke="#0e7a5f" stroke-width="2"><rect x="20" y="70" width="220" height="120" rx="12"/><rect x="340" y="40" width="240" height="180" rx="12"/><rect x="680" y="30" width="200" height="90" rx="12"/><rect x="680" y="140" width="200" height="90" rx="12" fill="#f7ecd9" stroke="#b9822e"/></g>
+<g font-size="16" fill="#14201d" text-anchor="middle">
+<text x="130" y="105" font-weight="bold">Browser UI</text><text x="130" y="130">HTML + CSS + JS</text><text x="130" y="152">Arabic, RTL</text>
+<text x="460" y="75" font-weight="bold">FastAPI (Python)</text><text x="460" y="102">auth: session cookie</text><text x="460" y="124">validation + rate limit</text><text x="460" y="146">VAT maths (integer piastres)</text><text x="460" y="168">journal posting</text><text x="460" y="190">OpenAPI at /docs</text>
+<text x="780" y="70" font-weight="bold">Postgres</text><text x="780" y="94">DATABASE_URL (live)</text>
+<text x="780" y="180" font-weight="bold">SQLite</text><text x="780" y="204">local development</text></g>
+<g stroke="#14201d" stroke-width="2" fill="none"><path d="M240 130 H340"/><path d="M580 100 H680"/><path d="M580 160 H680"/></g>
+<g fill="#14201d"><polygon points="340,130 330,125 330,135"/><polygon points="240,130 250,125 250,135"/><polygon points="680,100 670,95 670,105"/><polygon points="680,160 670,155 670,165"/></g>
+<text x="290" y="120" font-size="13" text-anchor="middle" fill="#4c5b57">JSON</text>
+<text x="630" y="92" font-size="13" text-anchor="middle" fill="#4c5b57">SQL ?</text><text x="630" y="152" font-size="13" text-anchor="middle" fill="#4c5b57">SQL ?</text>
+</svg>

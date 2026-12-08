@@ -924,7 +924,7 @@ document.getElementById("btn-starter").addEventListener("click", function(){
 /* ------------- start ------------- */
 api("GET", "/api/me").then(showApp).catch(function(){ showAuth(); });
 </script>
-<script id="upgrade-badge">(function(){
+<style id="upgrade-badge-pad">body{padding-bottom:56px}</style><script id="upgrade-badge">(function(){
 if (window.__upgradeBadgeLoaded) return; window.__upgradeBadgeLoaded = true;
 var CFG = {"title": "What changed in this app", "sub": "Upgraded on four axes. Everything below is running in the app you are looking at.", "tests": "17 → 21", "axes": [{"title": "Error handling", "points": ["Every response carries X-Request-ID, and error bodies repeat it so a report can be traced to one request.", "Validation errors come back as one JSON shape that names the field and the reason.", "An unexpected failure returns a fixed JSON body, never a stack trace."]}, {"title": "Permissions and security", "points": ["Security headers on every response: nosniff, frame-deny, referrer-policy, permissions-policy, HSTS in production.", "Login and register are limited to 10 a minute per address; writes to 60 a minute per session, then 429 with Retry-After.", "Passwords are stored as a salted PBKDF2 hash, and the session cookie is http-only and same-site."]}, {"title": "Performance with larger data", "points": ["Responses over 600 bytes are gzipped.", "Every response reports X-Response-Time-ms, so a slow call is visible from the client."]}, {"title": "Reliable tests", "points": ["The suite grew from 17 to 21: the headers, the request id echo, the request id inside error bodies and the gzip behaviour."]}], "meta": "Checked on the live URL after the deploy."};
 var host = document.createElement('div');

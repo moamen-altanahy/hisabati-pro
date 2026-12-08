@@ -14,6 +14,7 @@ from fastapi.openapi.utils import get_openapi
 from fastapi.responses import FileResponse, JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from fastapi.staticfiles import StaticFiles
+from fastapi.middleware.gzip import GZipMiddleware
 from pydantic import BaseModel, Field
 
 from . import accounting as acc
@@ -49,6 +50,24 @@ def _limited(key, limit):
 
 
 @app.middleware("http")
+async def request_context(request: Request, call_next):
+    """Labels every response with an id and the time it took, and sets the security headers once."""
+    incoming = request.headers.get("x-request-id", "")
+    request.state.request_id = incoming if 0 < len(incoming) <= 128 else secrets.token_hex(16)
+    started = time.perf_counter()
+    response = await call_next(request)
+    response.headers["X-Request-ID"] = request.state.request_id
+    response.headers["X-Response-Time-ms"] = "%d" % ((time.perf_counter() - started) * 1000)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "no-referrer")
+    response.headers.setdefault("Permissions-Policy", "geolocation=(), microphone=(), camera=()")
+    if os.environ.get("COOKIE_SECURE", "0") == "1":
+        response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+    return response
+
+
+@app.middleware("http")
 async def rate_limit(request: Request, call_next):
     if request.method in ("POST", "PUT", "PATCH", "DELETE") and request.url.path.startswith("/api/"):
         ip = request.client.host if request.client else "?"
@@ -63,7 +82,8 @@ async def rate_limit(request: Request, call_next):
 
 @app.exception_handler(StarletteHTTPException)
 async def http_error(request: Request, exc: StarletteHTTPException):
-    return JSONResponse({"error": "http_%d" % exc.status_code, "message": str(exc.detail)}, status_code=exc.status_code)
+    return JSONResponse({"error": "http_%d" % exc.status_code, "message": str(exc.detail),
+                         "request_id": getattr(request.state, "request_id", None)}, status_code=exc.status_code)
 
 
 @app.exception_handler(RequestValidationError)
@@ -74,7 +94,8 @@ async def validation_error(request: Request, exc: RequestValidationError):
 
 @app.exception_handler(Exception)
 async def unexpected_error(request: Request, exc: Exception):
-    return JSONResponse({"error": "server_error", "message": "حصل خطأ غير متوقع"}, status_code=500)
+    return JSONResponse({"error": "server_error", "message": "حصل خطأ غير متوقع",
+                         "request_id": getattr(request.state, "request_id", None)}, status_code=500)
 
 
 @app.on_event("startup")
@@ -526,3 +547,5 @@ def index():
 
 
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
+
+app.add_middleware(GZipMiddleware, minimum_size=600)

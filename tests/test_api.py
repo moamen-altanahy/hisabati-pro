@@ -210,3 +210,29 @@ def test_rate_limit_on_writes():
     finally:
         main.WRITE_LIMIT = old
         main._hits.clear()
+
+
+def test_every_response_carries_a_request_id_and_security_headers(client):
+    r = client.get("/api/me")
+    assert r.status_code == 401
+    assert r.headers.get("x-request-id")
+    assert r.headers.get("x-response-time-ms") is not None
+    assert r.headers.get("x-content-type-options") == "nosniff"
+    assert r.headers.get("x-frame-options") == "DENY"
+    assert r.headers.get("referrer-policy") == "no-referrer"
+
+
+def test_request_id_is_echoed_back(client):
+    r = client.get("/api/me", headers={"x-request-id": "hp-check-1"})
+    assert r.headers["x-request-id"] == "hp-check-1"
+
+
+def test_error_bodies_carry_the_request_id(client):
+    r = client.get("/api/me", headers={"x-request-id": "hp-check-2"})
+    assert r.json()["request_id"] == "hp-check-2"
+
+
+def test_json_responses_are_gzipped_when_the_client_asks(client):
+    r = client.get("/api/invoices", headers={"accept-encoding": "gzip"})
+    assert r.status_code in (200, 401)
+    assert r.headers.get("content-encoding") == "gzip" or len(r.content) < 600

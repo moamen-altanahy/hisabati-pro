@@ -251,11 +251,18 @@ def _audit(con, request, action, entity, entity_id="", detail=None, actor="user"
           or (request.client.host if request.client else ""))
     rid = getattr(request.state, "request_id", "") or ""
     try:
-        con.execute(
-            "CREATE TABLE IF NOT EXISTS audit_log (id INTEGER PRIMARY KEY AUTOINCREMENT,"
-            " ts TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, actor TEXT, entity TEXT NOT NULL,"
-            " action TEXT NOT NULL, entity_id TEXT, request_id TEXT, ip TEXT, detail TEXT)"
-        )
+        if db.using_postgres():
+            con.execute(
+                "CREATE TABLE IF NOT EXISTS audit_log (id BIGSERIAL PRIMARY KEY,"
+                " ts TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), actor TEXT, entity TEXT NOT NULL,"
+                " action TEXT NOT NULL, entity_id TEXT, request_id TEXT, ip TEXT, detail TEXT)"
+            )
+        else:
+            con.execute(
+                "CREATE TABLE IF NOT EXISTS audit_log (id INTEGER PRIMARY KEY AUTOINCREMENT,"
+                " ts TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, actor TEXT, entity TEXT NOT NULL,"
+                " action TEXT NOT NULL, entity_id TEXT, request_id TEXT, ip TEXT, detail TEXT)"
+            )
         con.execute(
             "INSERT INTO audit_log (actor, entity, action, entity_id, request_id, ip, detail)"
             " VALUES (?,?,?,?,?,?,?)",

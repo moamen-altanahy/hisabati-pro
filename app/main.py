@@ -574,7 +574,7 @@ def _kit_write(sql, params=()):
         con.close()
 
 
-portfolio_kit.init(app, query=_kit_query, execute=_kit_write, app_name="hisabati-pro", name_ar="حساباتي برو")
+portfolio_kit.init(app, query=_kit_query, execute=_kit_write, app_name="hisabati-pro", name_ar="حساباتي برو", guard_writes=False)
 demo.install(app, query=_kit_query, audit=lambda q, **kw: portfolio_kit.audit(_kit_write, **kw), app_name="hisabati-pro")
 
 

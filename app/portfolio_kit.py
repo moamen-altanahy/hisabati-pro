@@ -182,6 +182,7 @@ def init(
     whats_new_file: str = "docs/whats-new.json",
     status_path: str = "/api/status",
     execute=None,
+    guard_writes: bool = True,
 ) -> None:
     """Wire the kit into a FastAPI app.
 
@@ -190,6 +191,70 @@ def init(
     """
     write = execute or query
     started = time.time()
+
+    # --- writes need the admin token, and every write is audited -------------------------------
+    # Two rules, both enforced here so no route can forget them: a write without the token is
+    # refused before it reaches the app, and a write that goes through leaves an audit row with
+    # who did it, what they did, which record, when, from which IP and under which request id.
+    ADMIN_TOKEN = os.environ.get("ADMIN_TOKEN", "").strip()
+    # apps with their own user model guard their writes with a session, not with a shared token;
+    # they pass guard_writes=False and keep their own permission tests
+    GUARD_WRITES = guard_writes
+    OPEN_WRITE_PREFIXES = ("/api/errors", "/api/demo")
+
+    def _client_ip(request: Request) -> str:
+        fwd = request.headers.get("x-forwarded-for", "")
+        return (fwd.split(",")[0].strip() if fwd else (request.client.host if request.client else "")) or ""
+
+    def _token_ok(request: Request) -> bool:
+        header = request.headers.get("authorization", "")
+        if not header.lower().startswith("bearer "):
+            return False
+        return bool(ADMIN_TOKEN) and header[7:].strip() == ADMIN_TOKEN
+
+    @app.middleware("http")
+    async def _write_guard(request: Request, call_next):
+        path = request.url.path
+        if GUARD_WRITES and request.method in ("POST", "PUT", "PATCH", "DELETE") and path.startswith("/api") \
+                and not path.startswith(OPEN_WRITE_PREFIXES):
+            rid = getattr(request.state, "request_id", None) or request.headers.get("x-request-id") or uuid.uuid4().hex
+            if not _token_ok(request):
+                reason = "no admin token is configured for this deployment" if not ADMIN_TOKEN \
+                    else "this write needs the admin token"
+                # the refusal carries the id it was logged under, so a user can quote one line
+                log("warn", "write_refused", app=app_name, requestId=rid, path=path, method=request.method,
+                    ip=_client_ip(request))
+                return JSONResponse(
+                    {"status": 403, "error": "forbidden", "message": reason, "request_id": rid},
+                    status_code=403,
+                    headers={"X-Request-Id": rid},
+                )
+            response = await call_next(request)
+            if response.status_code < 400:
+                entity = path.strip("/").split("/")[1] if path.count("/") >= 2 else "api"
+                try:
+                    audit(write, actor="admin", entity=entity, action=request.method.lower(),
+                          entity_id="", request_id=rid, ip=_client_ip(request),
+                          detail={"path": path, "status": response.status_code})
+                except Exception as exc:  # noqa: BLE001
+                    log("error", "audit_write_failed", error=str(exc)[:200])
+            return response
+        return await call_next(request)
+
+    def audit_tail(request: Request, limit: int = 20):
+        """The audit log, readable only by the admin token and never editable through the API."""
+        if not _token_ok(request):
+            return JSONResponse({"status": 403, "error": "forbidden", "message": "the audit log needs the admin token"},
+                                status_code=403)
+        try:
+            ensure_audit_table(query)
+            rows = query(
+                "SELECT ts, actor, entity, action, entity_id, request_id, ip FROM audit_log ORDER BY id DESC LIMIT ?",
+                (max(1, min(limit, 100)),),
+            )
+        except Exception as exc:  # noqa: BLE001
+            return JSONResponse({"status": 500, "error": "audit_unavailable", "message": str(exc)[:200]}, status_code=500)
+        return {"count": len(rows), "rows": rows}
 
     @app.middleware("http")
     async def _access_log(request: Request, call_next):
@@ -282,6 +347,7 @@ def init(
         except Exception:  # noqa: BLE001
             return {"count": None}
 
+    router.add_api_route("/api/audit", audit_tail, methods=["GET"])
     app.include_router(router)
     app.state.portfolio_health = health_payload
     app.state.portfolio_write = write
@@ -318,21 +384,29 @@ def ensure_audit_table(query) -> None:
     try:
         query("""CREATE TABLE IF NOT EXISTS audit_log (
             id BIGSERIAL PRIMARY KEY, ts TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
-            actor TEXT, entity TEXT NOT NULL, action TEXT NOT NULL, entity_id TEXT, request_id TEXT, detail TEXT)""")
+            actor TEXT, entity TEXT NOT NULL, action TEXT NOT NULL, entity_id TEXT, request_id TEXT, ip TEXT, detail TEXT)""")
     except Exception:  # noqa: BLE001 - SQLite in a local run has no BIGSERIAL
         query("""CREATE TABLE IF NOT EXISTS audit_log (
             id INTEGER PRIMARY KEY AUTOINCREMENT, ts TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            actor TEXT, entity TEXT NOT NULL, action TEXT NOT NULL, entity_id TEXT, request_id TEXT, detail TEXT)""")
+            actor TEXT, entity TEXT NOT NULL, action TEXT NOT NULL, entity_id TEXT, request_id TEXT, ip TEXT, detail TEXT)""")
 
 
-def audit(query, actor: str, entity: str, action: str, entity_id=None, request_id: str = "", detail=None) -> None:
-    """Every create, update and delete writes a row: who, what, which record, which request."""
+def audit(query, actor: str, entity: str, action: str, entity_id=None, request_id: str = "", detail=None, ip: str = "") -> None:
+    """Every create, update and delete writes a row: who, what, which record, when, from where, which request."""
     try:
         ensure_audit_table(query)
+        try:  # a table created before the ip column existed gets it here
+            query("ALTER TABLE audit_log ADD COLUMN IF NOT EXISTS ip TEXT")
+        except Exception:  # noqa: BLE001 - SQLite has no IF NOT EXISTS for columns
+            try:
+                query("ALTER TABLE audit_log ADD COLUMN ip TEXT")
+            except Exception:  # noqa: BLE001 - the column is already there
+                pass
         query(
-            "INSERT INTO audit_log (actor, entity, action, entity_id, request_id, detail) VALUES (?, ?, ?, ?, ?, ?)",
+            "INSERT INTO audit_log (actor, entity, action, entity_id, request_id, ip, detail) VALUES (?, ?, ?, ?, ?, ?, ?)",
             (str(actor or "visitor")[:120], entity[:60], action[:60],
              None if entity_id is None else str(entity_id)[:120], str(request_id or "")[:128],
+             str(ip or "")[:64],
              json.dumps(detail, ensure_ascii=False)[:4000] if detail else None),
         )
     except Exception as exc:  # noqa: BLE001

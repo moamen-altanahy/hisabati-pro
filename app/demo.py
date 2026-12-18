@@ -170,3 +170,12 @@ def install(app: FastAPI, query, audit, app_name: str = "app", name_ar: str = "Ø
         return {"status": 200, "used": len(bucket), "limit": _LIMIT, "window_seconds": _WINDOW}
 
     app.include_router(router, prefix=base)
+
+    # the same page at the app root, so it is reachable from the app itself and not only under /api
+    root = APIRouter()
+
+    @root.get("/demo", response_class=HTMLResponse)
+    def _demo_root():
+        return page(app_name, name_ar, base)
+
+    app.include_router(root)

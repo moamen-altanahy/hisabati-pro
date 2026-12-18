@@ -248,6 +248,7 @@ def init(
                                 status_code=403)
         try:
             ensure_audit_table(query)
+            _ensure_audit_ip(query)
             # the limit is clamped and inlined: a bound parameter here behaves differently on
             # SQLite and PostgreSQL, and this query has to work on both
             safe_limit = max(1, min(int(limit), 100))
@@ -394,17 +395,22 @@ def ensure_audit_table(query) -> None:
             actor TEXT, entity TEXT NOT NULL, action TEXT NOT NULL, entity_id TEXT, request_id TEXT, ip TEXT, detail TEXT)""")
 
 
+def _ensure_audit_ip(query) -> None:
+    """A table created before the ip column existed gets it here, so writer and reader agree."""
+    try:
+        query("ALTER TABLE audit_log ADD COLUMN IF NOT EXISTS ip TEXT")
+    except Exception:  # noqa: BLE001 - SQLite has no IF NOT EXISTS for a column
+        try:
+            query("ALTER TABLE audit_log ADD COLUMN ip TEXT")
+        except Exception:  # noqa: BLE001 - the column is already there
+            pass
+
+
 def audit(query, actor: str, entity: str, action: str, entity_id=None, request_id: str = "", detail=None, ip: str = "") -> None:
     """Every create, update and delete writes a row: who, what, which record, when, from where, which request."""
     try:
         ensure_audit_table(query)
-        try:  # a table created before the ip column existed gets it here
-            query("ALTER TABLE audit_log ADD COLUMN IF NOT EXISTS ip TEXT")
-        except Exception:  # noqa: BLE001 - SQLite has no IF NOT EXISTS for columns
-            try:
-                query("ALTER TABLE audit_log ADD COLUMN ip TEXT")
-            except Exception:  # noqa: BLE001 - the column is already there
-                pass
+        _ensure_audit_ip(query)
         query(
             "INSERT INTO audit_log (actor, entity, action, entity_id, request_id, ip, detail) VALUES (?, ?, ?, ?, ?, ?, ?)",
             (str(actor or "visitor")[:120], entity[:60], action[:60],

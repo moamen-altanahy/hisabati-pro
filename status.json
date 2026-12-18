@@ -1,1 +1,34 @@
-{"generated": false, "note": "Placeholder. The CI workflow on main replaces this with the numbers of the run that produced the deployment."}
+{
+  "generated": true,
+  "generatedAt": "2026-12-18T10:58:42.014398+00:00",
+  "commit": "0228e851fa1095bbb55445d115ed95f6e753425e",
+  "branch": "main",
+  "runId": "50280954740",
+  "runUrl": "https://github.com/moamen-altanahy/hisabati-pro/actions/runs/50280954740",
+  "tests": {
+    "unit": 21,
+    "integration": 0,
+    "e2e": 16,
+    "total": 37,
+    "passed": 37,
+    "failed": 2
+  },
+  "coverage": {
+    "statements": 83.29177057356608,
+    "branches": 83.29177057356608,
+    "functions": 83.29177057356608,
+    "lines": 83.29177057356608
+  },
+  "load": {
+    "p95Ms": 85.8,
+    "requests": 300,
+    "errors": 0
+  },
+  "whatsNew": [
+    "صفحة حالة داخل التطبيق على /status: عدد الاختبارات والتغطية وآخر تشغيل للبناء وزمن الاستجابة المقاس، كلها من تشغيل حقيقي.",
+    "فحص صحة عام /api/health يقيس قاعدة البيانات ويرجع 503 لو القاعدة وقعت.",
+    "سجلات منظمة بصيغة JSON لكل طلب: معرّف الطلب والمسار والحالة والزمن بالمللي ثانية.",
+    "تتبّع أخطاء داخلي: المتصفح يرسل الخطأ ويُحفظ في قاعدة البيانات ويظهر عدده في صفحة الحالة.",
+    "نسخ احتياطي مع اختبار استعادة حقيقي يقارن عدد الصفوف جدولًا بجدول."
+  ]
+}

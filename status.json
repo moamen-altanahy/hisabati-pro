@@ -1,32 +1,32 @@
 {
   "generated": true,
-  "generatedAt": "2026-12-18T13:19:10.032174+00:00",
-  "commit": "374dd142953990e868f338eddaa1cc07e0a4c101",
+  "generatedAt": "2026-12-18T13:25:54.812593+00:00",
+  "commit": "6a743c10b11da7f35cf79af5307e195c31ed7b86",
   "branch": "main",
-  "runId": "50303442939",
-  "runUrl": "https://github.com/moamen-altanahy/hisabati-pro/actions/runs/50303442939",
+  "runId": "50304554091",
+  "runUrl": "https://github.com/moamen-altanahy/hisabati-pro/actions/runs/50304554091",
   "tests": {
-    "unit": 21,
+    "unit": 24,
     "integration": 0,
     "e2e": 17,
-    "total": 38,
-    "passed": 38,
+    "total": 41,
+    "passed": 41,
     "failed": 0
   },
   "drill": {
     "ok": true,
-    "dumpBytes": 21785,
+    "dumpBytes": 21788,
     "tablesCompared": 9,
     "tablesMatched": 9
   },
   "coverage": {
-    "statements": 79.0,
-    "branches": 79.0,
-    "functions": 79.0,
-    "lines": 79.0
+    "statements": 79.6,
+    "branches": 79.6,
+    "functions": 79.6,
+    "lines": 79.6
   },
   "load": {
-    "p95Ms": 94.7,
+    "p95Ms": 120.9,
     "requests": 300,
     "errors": 0
   },

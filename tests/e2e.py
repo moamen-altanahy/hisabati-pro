@@ -97,7 +97,9 @@ def main():
     return 0
 
 
-ENDPOINTS = [('/api/summary', 'the dashboard totals'), ('/api/trial-balance', 'the trial balance')]
+# every data route here needs a session, so the public JSON surface is the health check; the
+# anonymous-refusal assertions below cover the rest
+ENDPOINTS = [('/api/health', 'health and readiness')]
 
 if __name__ == "__main__":
     sys.exit(main())

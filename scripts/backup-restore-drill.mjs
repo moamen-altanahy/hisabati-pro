@@ -6,7 +6,13 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const TABLES = ['invoices', 'manual_entries', 'manual_lines'];
+// The tables to compare are read from the database, not hardcoded: a copied list names the wrong tables
+// in the next project and turns a healthy restore red (that is exactly what it did in one project).
+const discoverTables = (url) =>
+  psql(url, "select table_name from information_schema.tables where table_schema='public' and table_type='BASE TABLE' order by table_name")
+    .split('\n')
+    .map((t) => t.trim())
+    .filter(Boolean);
 const dbUrl = process.env.DATABASE_URL;
 if (!dbUrl) {
   console.error('DATABASE_URL is not set; the drill needs a database to dump');
@@ -40,12 +46,14 @@ try {
   writeFileSync(cleaned, kept);
   psql(dbUrl, `create database ${scratch}`);
   run('psql', [scratchUrl, '-v', 'ON_ERROR_STOP=1', '-q', '-f', cleaned]);
-  for (const table of TABLES) {
+  const tables = discoverTables(dbUrl);
+  report.tablesDiscovered = tables.length;
+  for (const table of tables) {
     const src = Number(psql(dbUrl, `select count(*) from ${table}`));
     const dst = Number(psql(scratchUrl, `select count(*) from ${table}`));
     report.tables[table] = { source: src, restored: dst, match: src === dst };
   }
-  report.ok = Object.values(report.tables).every((t) => t.match);
+  report.ok = tables.length > 0 && Object.values(report.tables).every((t) => t.match);
 } catch (e) {
   report.error = String((e && e.message) || e).slice(0, 500);
 } finally {

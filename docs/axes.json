@@ -2,7 +2,7 @@
   "security": {
     "status": "verified",
     "value": "each account sees only its own invoices, payments and expenses (a test signs in as two users and expects a refusal), every invoice, payment and expense write leaves an audit row with the user, the record, the request id and the IP, and login and register are rate limited",
-    "evidence": "https://github.com/moamen-altanahy/hisabati-pro/blob/main/tests/test_audit.py"
+    "evidence": "https://github.com/moamen-altanahy/hisabati-pro/actions/runs/50333630063"
   },
   "monitoring": {
     "status": "verified",

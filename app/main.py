@@ -13,6 +13,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.openapi.utils import get_openapi
 from fastapi.responses import FileResponse, JSONResponse
 
+from . import demo
 from . import portfolio_kit
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from fastapi.staticfiles import StaticFiles
@@ -565,6 +566,7 @@ def _kit_query(sql, params=()):
 
 
 portfolio_kit.init(app, query=_kit_query, app_name="hisabati-pro", name_ar="حساباتي برو")
+demo.install(app, query=_kit_query, audit=portfolio_kit.audit, app_name="hisabati-pro")
 
 
 @app.get("/api/health")

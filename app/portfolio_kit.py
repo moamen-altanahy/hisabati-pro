@@ -141,8 +141,12 @@ fetch('__STATUS_URL__').then(function(r){return r.json();}).then(function(payloa
       l.p95Ms!=null ? (l.requests||0)+' requests at concurrency '+(l.concurrency||0)+', '+(l.errors||0)+' errors' : 'the load test has not run yet',
       run, l.p95Ms!=null));
   var mon = ax.monitoring || {};
-  box.appendChild(section(7,'Monitoring and backup restore', mon.value || 'health with dependency checks, JSON logs',
-      mon.reason || 'a restore drill compares row counts table by table',
+  var dr = ci.drill || null;
+  var monValue = dr ? ('a restore drill restored '+dr.tablesMatched+' of '+dr.tablesCompared+' tables with identical row counts')
+                    : (mon.value || 'health with dependency checks, JSON logs');
+  box.appendChild(section(7,'Monitoring and backup restore', monValue,
+      dr ? ('the drill dumped the database ('+(Math.round((dr.dumpBytes||0)/1024))+' KB), restored it and compared row counts; '+(dr.ok?'all tables matched':'a table did not match'))
+         : (mon.reason || 'a restore drill compares row counts table by table'),
       mon.evidence?{href:mon.evidence,text:mon.evidence}:{text:'pending'}, mon.status==='verified'));
   var doc = ax.docs || {};
   box.appendChild(section(8,'Documentation', doc.value || 'architecture, decisions, runbook',

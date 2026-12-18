@@ -172,8 +172,14 @@ def init(
     status_file: str = "status.json",
     whats_new_file: str = "docs/whats-new.json",
     status_path: str = "/api/status",
+    execute=None,
 ) -> None:
-    """Wire the kit into a FastAPI app."""
+    """Wire the kit into a FastAPI app.
+
+    `query` runs a SELECT; `execute` runs a write and commits. Pass both when the app's database
+    layer does not commit on query(), which is the case in this family.
+    """
+    write = execute or query
     started = time.time()
 
     @app.middleware("http")
@@ -249,7 +255,7 @@ def init(
         rid = getattr(request.state, "request_id", "") or ""
         if query is not None:
             try:
-                record_error(query, message, str(body.get("stack") or ""), str(body.get("url") or ""),
+                record_error(write, message, str(body.get("stack") or ""), str(body.get("url") or ""),
                              request.headers.get("user-agent", ""), rid)
             except Exception as exc:  # noqa: BLE001
                 log("error", "error_sink_failed", error=str(exc)[:200])
@@ -267,12 +273,18 @@ def init(
 
     app.include_router(router)
     app.state.portfolio_health = health_payload
+    app.state.portfolio_write = write
 
 
 def ensure_error_table(query) -> None:
-    query("""CREATE TABLE IF NOT EXISTS error_events (
-        id BIGSERIAL PRIMARY KEY, ts TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
-        message TEXT NOT NULL, stack TEXT, url TEXT, user_agent TEXT, request_id TEXT)""")
+    try:
+        query("""CREATE TABLE IF NOT EXISTS error_events (
+            id BIGSERIAL PRIMARY KEY, ts TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+            message TEXT NOT NULL, stack TEXT, url TEXT, user_agent TEXT, request_id TEXT)""")
+    except Exception:  # noqa: BLE001 - SQLite in a local run has no BIGSERIAL
+        query("""CREATE TABLE IF NOT EXISTS error_events (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, ts TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            message TEXT NOT NULL, stack TEXT, url TEXT, user_agent TEXT, request_id TEXT)""")
 
 
 def record_error(query, message: str, stack: str = "", url: str = "", user_agent: str = "", request_id: str = "") -> None:
@@ -284,14 +296,22 @@ def record_error(query, message: str, stack: str = "", url: str = "", user_agent
 
 
 def error_count(query) -> int:
-    rows = query("SELECT COUNT(*) AS n FROM error_events WHERE ts > now() - interval '24 hours'")
+    try:
+        rows = query("SELECT COUNT(*) AS n FROM error_events WHERE ts > now() - interval '24 hours'")
+    except Exception:  # noqa: BLE001 - SQLite has no now() - interval
+        rows = query("SELECT COUNT(*) AS n FROM error_events WHERE ts > datetime('now', '-1 day')")
     return int(rows[0]["n"]) if rows else 0
 
 
 def ensure_audit_table(query) -> None:
-    query("""CREATE TABLE IF NOT EXISTS audit_log (
-        id BIGSERIAL PRIMARY KEY, ts TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
-        actor TEXT, entity TEXT NOT NULL, action TEXT NOT NULL, entity_id TEXT, request_id TEXT, detail TEXT)""")
+    try:
+        query("""CREATE TABLE IF NOT EXISTS audit_log (
+            id BIGSERIAL PRIMARY KEY, ts TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+            actor TEXT, entity TEXT NOT NULL, action TEXT NOT NULL, entity_id TEXT, request_id TEXT, detail TEXT)""")
+    except Exception:  # noqa: BLE001 - SQLite in a local run has no BIGSERIAL
+        query("""CREATE TABLE IF NOT EXISTS audit_log (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, ts TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            actor TEXT, entity TEXT NOT NULL, action TEXT NOT NULL, entity_id TEXT, request_id TEXT, detail TEXT)""")
 
 
 def audit(query, actor: str, entity: str, action: str, entity_id=None, request_id: str = "", detail=None) -> None:

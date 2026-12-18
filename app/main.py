@@ -565,8 +565,17 @@ def _kit_query(sql, params=()):
         con.close()
 
 
-portfolio_kit.init(app, query=_kit_query, app_name="hisabati-pro", name_ar="حساباتي برو")
-demo.install(app, query=_kit_query, audit=portfolio_kit.audit, app_name="hisabati-pro")
+def _kit_write(sql, params=()):
+    """Run one write for the kit and commit it: the app's connection is autocommit, so this is one statement."""
+    con = db.connect()
+    try:
+        con.execute(sql, params)
+    finally:
+        con.close()
+
+
+portfolio_kit.init(app, query=_kit_query, execute=_kit_write, app_name="hisabati-pro", name_ar="حساباتي برو")
+demo.install(app, query=_kit_query, audit=lambda q, **kw: portfolio_kit.audit(_kit_write, **kw), app_name="hisabati-pro")
 
 
 @app.get("/api/health")

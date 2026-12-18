@@ -247,8 +247,9 @@ def init(
             return JSONResponse({"status": 403, "error": "forbidden", "message": "the audit log needs the admin token"},
                                 status_code=403)
         try:
-            ensure_audit_table(query)
-            _ensure_audit_ip(query)
+            # DDL goes through the write path: a SELECT helper cannot run CREATE TABLE on PostgreSQL
+            ensure_audit_table(write)
+            _ensure_audit_ip(write)
             # the limit is clamped and inlined: a bound parameter here behaves differently on
             # SQLite and PostgreSQL, and this query has to work on both
             safe_limit = max(1, min(int(limit), 100))

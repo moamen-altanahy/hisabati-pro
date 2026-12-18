@@ -12,6 +12,8 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.openapi.utils import get_openapi
 from fastapi.responses import FileResponse, JSONResponse
+
+from . import portfolio_kit
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.gzip import GZipMiddleware
@@ -547,5 +549,46 @@ def index():
 
 
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
+
+# ------------------------------------------------------------------ production kit
+def _kit_query(sql, params=()):
+    """Run one statement for the kit (health, status, the error sink and the audit log)."""
+    con = connect()
+    try:
+        cur = con.execute(sql, params)
+        try:
+            return [dict(r) for r in cur.fetchall()]
+        except Exception:  # noqa: BLE001 - statements with no result set
+            return []
+    finally:
+        con.close()
+
+
+portfolio_kit.init(app, query=_kit_query, app_name="hisabati-pro", name_ar="حساباتي برو")
+
+
+@app.get("/api/health")
+def health():
+    """Liveness and readiness: 200 when the database answers, 503 when it does not."""
+    import time as _time
+
+    started = _time.perf_counter()
+    try:
+        _kit_query("SELECT 1")
+        check = {"ok": True, "ms": round((_time.perf_counter() - started) * 1000, 1)}
+        status_code = 200
+    except Exception as exc:  # noqa: BLE001
+        check = {"ok": False, "error": str(exc)[:200], "ms": round((_time.perf_counter() - started) * 1000, 1)}
+        status_code = 503
+    body = {
+        "ok": check["ok"],
+        "status": "ok" if check["ok"] else "degraded",
+        "app": "hisabati-pro",
+        "version": os.environ.get("APP_VERSION", "1.1.0"),
+        "commit": os.environ.get("VERCEL_GIT_COMMIT_SHA") or os.environ.get("GIT_COMMIT") or "dev",
+        "checks": {"db": check},
+    }
+    return JSONResponse(body, status_code=status_code)
+
 
 app.add_middleware(GZipMiddleware, minimum_size=600)

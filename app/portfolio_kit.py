@@ -248,9 +248,12 @@ def init(
                                 status_code=403)
         try:
             ensure_audit_table(query)
+            # the limit is clamped and inlined: a bound parameter here behaves differently on
+            # SQLite and PostgreSQL, and this query has to work on both
+            safe_limit = max(1, min(int(limit), 100))
             rows = query(
-                "SELECT ts, actor, entity, action, entity_id, request_id, ip FROM audit_log ORDER BY id DESC LIMIT ?",
-                (max(1, min(limit, 100)),),
+                "SELECT ts, actor, entity, action, entity_id, request_id, ip FROM audit_log "
+                f"ORDER BY id DESC LIMIT {safe_limit}"
             )
         except Exception as exc:  # noqa: BLE001
             return JSONResponse({"status": 500, "error": "audit_unavailable", "message": str(exc)[:200]}, status_code=500)

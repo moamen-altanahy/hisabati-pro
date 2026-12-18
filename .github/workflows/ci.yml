@@ -75,6 +75,7 @@ jobs:
         env:
           DRILL_OUT: drill.json
         run: |
+          set -o pipefail
           sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client > /dev/null
           node scripts/backup-restore-drill.mjs | tee drill.log
       - name: Write the status numbers from this run

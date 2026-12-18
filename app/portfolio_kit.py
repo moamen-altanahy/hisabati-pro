@@ -122,8 +122,13 @@ fetch('__STATUS_URL__').then(function(r){return r.json();}).then(function(payloa
   box.appendChild(section(2,'Coverage', (c.lines!=null? c.lines+'% lines':'not measured yet'),
       c.lines!=null ? 'statements '+(c.statements!=null?c.statements:0)+'%, branches '+(c.branches!=null?c.branches:0)+'%' : 'the coverage report has not run yet',
       run, c.lines!=null));
+  var numbersCommit = String(ci.commit||'').slice(0,7);
+  var buildCommit = String(((payload||{}).build||{}).commit||'').slice(0,7);
+  var commitLine = ci.generated
+      ? ('numbers from commit '+numbersCommit+(buildCommit? (buildCommit===numbersCommit? ' (this build)' : ' · this build is '+buildCommit+', so the numbers predate it by a deploy') : '')+', finished '+String(ci.generatedAt||'').slice(0,19).replace('T',' ')+' UTC')
+      : 'the workflow has not committed its numbers';
   box.appendChild(section(3,'CI and last run', (ci.generated? 'run '+ci.runId+' on '+ci.branch:'no run yet'),
-      ci.generated? ('commit '+String(ci.commit||'').slice(0,7)+', finished '+String(ci.generatedAt||'').slice(0,19).replace('T',' ')+' UTC') : 'the workflow has not committed its numbers',
+      commitLine,
       ci.runUrl?{href:ci.runUrl,text:'open the run'}:{text:'the workflow file in .github/workflows'}, !!ci.generated));
   var st = ax.staging || {};
   box.appendChild(section(4,'Staging', st.value || 'not deployed yet', st.reason || 'a second deployment of the same code on its own database',
@@ -239,7 +244,9 @@ def init(
             except Exception:  # noqa: BLE001
                 live["dbMs"] = None
         ci = _read_json(status_file, {"generated": False})
-        return {"app": app_name, "ci": ci, "live": live, "errors24h": errors,
+        # the commit this build was made from, so a reader can see when the numbers lag the code
+        build_commit = os.environ.get("VERCEL_GIT_COMMIT_SHA") or os.environ.get("GIT_COMMIT") or None
+        return {"app": app_name, "build": {"commit": build_commit}, "ci": ci, "live": live, "errors24h": errors,
                 "axes": _read_json("docs/axes.json", {}),
                 "whatsNew": _read_json(whats_new_file, {}).get("items", [])[:12]}
 

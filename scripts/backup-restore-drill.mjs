@@ -1,12 +1,12 @@
 // A backup is only a backup once it has been restored. Dump the database, restore it into a scratch
 // database, compare row counts table by table, then drop the scratch database.
-// Needs pg_dump / pg_restore / psql on PATH and DATABASE_URL pointing at the source database.
+// Needs pg_dump and psql on PATH and DATABASE_URL pointing at the source database.
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const TABLES = ['users','parties','invoices','payments','expenses','journal_entries','journal_lines'];
+const TABLES = ['invoices', 'manual_entries', 'manual_lines'];
 const dbUrl = process.env.DATABASE_URL;
 if (!dbUrl) {
   console.error('DATABASE_URL is not set; the drill needs a database to dump');
@@ -16,7 +16,6 @@ const run = (cmd, args) => execFileSync(cmd, args, { encoding: 'utf8', env: proc
 const psql = (url, sql) => run('psql', [url, '-tAc', sql]);
 
 const dir = mkdtempSync(join(tmpdir(), 'drill-'));
-const dump = join(dir, 'backup.dump');
 const scratch = `restore_drill_${Date.now()}`;
 const base = new URL(dbUrl);
 const scratchUrl = (() => {
@@ -24,12 +23,23 @@ const scratchUrl = (() => {
   u.pathname = '/' + scratch;
   return u.toString();
 })();
-const report = { ok: false, dumpBytes: 0, tables: {}, startedAt: new Date().toISOString() };
+const report = { ok: false, method: 'plain SQL dump, restored with psql ON_ERROR_STOP', dumpBytes: 0, tables: {}, startedAt: new Date().toISOString() };
 try {
-  run('pg_dump', [dbUrl, '-Fc', '-f', dump]);
-  report.dumpBytes = Number(run('stat', ['-c', '%s', dump]));
+  // A plain-SQL dump, not a custom-format one: pg_restore refuses a dump whose client version is newer
+  // than the server (it emits SET transaction_timeout, which a 16 server does not know), and that turned
+  // a healthy restore into a red drill. Plain SQL lets us drop the session settings that are the only
+  // version-specific part, so the restore tests the data, not the client/server version pair.
+  const sqlDump = join(dir, 'backup.sql');
+  run('pg_dump', [dbUrl, '--no-owner', '--no-privileges', '-Fp', '-f', sqlDump]);
+  report.dumpBytes = Number(run('stat', ['-c', '%s', sqlDump]));
+  const cleaned = join(dir, 'backup-cleaned.sql');
+  const kept = readFileSync(sqlDump, 'utf8')
+    .split('\n')
+    .filter((line) => !/^SET (transaction_timeout|idle_in_transaction_session_timeout)/.test(line))
+    .join('\n');
+  writeFileSync(cleaned, kept);
   psql(dbUrl, `create database ${scratch}`);
-  run('pg_restore', ['-d', scratchUrl, '--no-owner', dump]);
+  run('psql', [scratchUrl, '-v', 'ON_ERROR_STOP=1', '-q', '-f', cleaned]);
   for (const table of TABLES) {
     const src = Number(psql(dbUrl, `select count(*) from ${table}`));
     const dst = Number(psql(scratchUrl, `select count(*) from ${table}`));

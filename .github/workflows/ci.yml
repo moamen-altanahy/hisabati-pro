@@ -61,7 +61,9 @@ jobs:
       - name: End-to-end suite against the running app
         env:
           BASE_URL: http://127.0.0.1:3000
-        run: python tests/e2e.py 2>&1 | tee e2e.log
+        run: |
+          set -o pipefail
+          python tests/e2e.py 2>&1 | tee e2e.log
       - name: Load test (p95 budget 2000 ms)
         env:
           LOAD_URL: http://127.0.0.1:3000/api/health

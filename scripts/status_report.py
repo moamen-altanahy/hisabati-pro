@@ -78,7 +78,8 @@ def main() -> None:
             "unit": passed,
             "integration": 0,
             "e2e": e2e_passed,
-            "total": passed + e2e_passed,
+            # total is every test the runners reported, so passed + failed == total always
+            "total": passed + e2e_passed + failed + e2e_failed,
             "passed": passed + e2e_passed,
             "failed": failed + e2e_failed,
         },

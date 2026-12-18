@@ -239,6 +239,33 @@ class PartyIn(BaseModel):
     phone: str = Field(default="", max_length=40)
 
 
+def _audit(con, request, action, entity, entity_id="", detail=None, actor="user"):
+    """One row for every business write, written on the same connection as the write itself.
+
+    Using the request's connection matters on SQLite: a second connection would hit the lock the
+    write is holding and the row would be silently lost.
+    """
+    import json as _json
+
+    ip = (request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+          or (request.client.host if request.client else ""))
+    rid = getattr(request.state, "request_id", "") or ""
+    try:
+        con.execute(
+            "CREATE TABLE IF NOT EXISTS audit_log (id INTEGER PRIMARY KEY AUTOINCREMENT,"
+            " ts TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, actor TEXT, entity TEXT NOT NULL,"
+            " action TEXT NOT NULL, entity_id TEXT, request_id TEXT, ip TEXT, detail TEXT)"
+        )
+        con.execute(
+            "INSERT INTO audit_log (actor, entity, action, entity_id, request_id, ip, detail)"
+            " VALUES (?,?,?,?,?,?,?)",
+            (str(actor)[:120], entity[:60], action[:60], str(entity_id or "")[:120], rid[:128],
+             (ip or "")[:64], _json.dumps(detail, ensure_ascii=False)[:4000] if detail else None),
+        )
+    except Exception:  # noqa: BLE001 - an audit failure must not fail the write
+        pass
+
+
 @app.get("/api/parties")
 def list_parties(user=Depends(current_user), con=Depends(get_con)):
     rows = con.execute("SELECT id,name,kind,phone FROM parties WHERE user_id = ? ORDER BY id", (user["id"],)).fetchall()
@@ -321,7 +348,7 @@ def list_invoices(user=Depends(current_user), con=Depends(get_con)):
 
 
 @app.post("/api/invoices", status_code=201)
-def create_invoice(body: InvoiceIn, user=Depends(current_user), con=Depends(get_con)):
+def create_invoice(body: InvoiceIn, request: Request, user=Depends(current_user), con=Depends(get_con)):
     if body.type not in ("sale", "purchase"):
         raise HTTPException(422, "نوع الفاتورة غير صالح")
     net = _money(body.net_amount, "مبلغ الفاتورة")
@@ -330,6 +357,7 @@ def create_invoice(body: InvoiceIn, user=Depends(current_user), con=Depends(get_
         raise HTTPException(422, "المدفوع لا يمكن أن يكون سالباً")
     inv_id = create_invoice_row(con, user["id"], body.type, body.party_id, _check_date(body.date),
                                 body.description.strip(), net, paid)
+    _audit(con, request, "create", "invoice", inv_id, {"type": body.type, "net_cents": net}, actor=user["email"])
     return _invoice_rows(con, user["id"], inv_id)[0]
 
 
@@ -354,7 +382,7 @@ class PaymentIn(BaseModel):
 
 
 @app.post("/api/invoices/{inv_id}/payments", status_code=201)
-def record_payment(inv_id: int, body: PaymentIn, user=Depends(current_user), con=Depends(get_con)):
+def record_payment(inv_id: int, body: PaymentIn, request: Request, user=Depends(current_user), con=Depends(get_con)):
     rows = _invoice_rows(con, user["id"], inv_id)
     if not rows:
         raise HTTPException(404, "الفاتورة غير موجودة")
@@ -372,6 +400,7 @@ def record_payment(inv_id: int, body: PaymentIn, user=Depends(current_user), con
     except Exception:
         con.execute("ROLLBACK")
         raise
+    _audit(con, request, "create", "payment", pid, {"invoice_id": inv_id, "amount_cents": amount}, actor=user["email"])
     return _invoice_rows(con, user["id"], inv_id)[0]
 
 
@@ -404,9 +433,10 @@ def create_expense_row(con, user_id, date, category, description, amount):
 
 
 @app.post("/api/expenses", status_code=201)
-def create_expense(body: ExpenseIn, user=Depends(current_user), con=Depends(get_con)):
+def create_expense(body: ExpenseIn, request: Request, user=Depends(current_user), con=Depends(get_con)):
     eid = create_expense_row(con, user["id"], _check_date(body.date), body.category.strip(),
                              body.description.strip(), _money(body.amount))
+    _audit(con, request, "create", "expense", eid, {"amount_cents": _money(body.amount)}, actor=user["email"])
     return {"id": eid}
 
 

@@ -135,3 +135,18 @@ No AI tools or assistants named. No "practice", "sample", "training", "demo" or 
 in English or Arabic. No customer data, no shared credentials, no real personal data in the seed.
 The only site URL is `https://moamen-altanahy.github.io/`. Case studies describe the engineering,
 not the tooling that produced it.
+
+---
+
+## 7. The staging project's two settings that the code cannot show
+
+Both live in the Vercel project, not in the repository, and both fail in a way that reads as a broken app.
+
+- **Production branch.** The staging project must track the `staging` branch. Left on `main` it rebuilds
+  on every main push and spends deploy quota the production work needs. Set it in the project's
+  Settings, Environments, Production, Branch Tracking.
+- **Framework preset.** It must be none, not the node preset. With the node preset Vercel uploads only
+  the serverless function and serves no static files: `/api/health` answers 200 while `/` and `/status`
+  answer 404. The build reports success, and nothing in the repository shows the difference.
+
+Check both from outside: the site root must answer 200, not only the health endpoint.

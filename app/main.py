@@ -553,7 +553,7 @@ app.mount("/static", StaticFiles(directory=STATIC), name="static")
 # ------------------------------------------------------------------ production kit
 def _kit_query(sql, params=()):
     """Run one statement for the kit (health, status, the error sink and the audit log)."""
-    con = connect()
+    con = db.connect()
     try:
         cur = con.execute(sql, params)
         try:

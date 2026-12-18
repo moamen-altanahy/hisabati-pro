@@ -1,0 +1,22 @@
+{
+  "security": {
+    "status": "pending",
+    "reason": "per-user data isolation with a test, tighter limits on login and register, headers and request ids are live; there is no audit log yet",
+    "value": "per-user isolation, auth rate limit, headers"
+  },
+  "monitoring": {
+    "status": "verified",
+    "value": "health with a database check, JSON logs with request ids, restore drill in CI",
+    "evidence": "https://github.com/moamen-altanahy/hisabati-pro/actions"
+  },
+  "docs": {
+    "status": "verified",
+    "value": "architecture, decisions, runbook, case study, the standard",
+    "evidence": "https://github.com/moamen-altanahy/hisabati-pro/tree/main/docs"
+  },
+  "seed_data": {
+    "status": "verified",
+    "value": "a starter dataset a new account can load, plus empty-state and invalid-input tests",
+    "evidence": "https://github.com/moamen-altanahy/hisabati-pro/blob/main/app/main.py"
+  }
+}

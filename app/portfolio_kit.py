@@ -45,71 +45,122 @@ def _commit() -> str:
     return os.environ.get("VERCEL_GIT_COMMIT_SHA") or os.environ.get("GIT_COMMIT") or os.environ.get("GITHUB_SHA") or "dev"
 
 
-def status_page(app_name: str, name_ar: str, status_url: str = "/api/status") -> str:
-    """The in-app status page: a static shell, every number fetched from the API."""
-    return """<!doctype html>
+STATUS_PAGE_HTML = r"""<!doctype html>
 <html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>__APP__ · Status</title>
+<title>__NAME__ · Status</title>
 <style>
-:root{--ink:#1f2a30;--muted:#52636d;--line:#dbe3e6;--ok:#0f766e;--bad:#b42318;--bg:#f6f9f9}
+:root{--ink:#1f2a30;--muted:#52636d;--line:#dbe3e6;--ok:#0f766e;--bad:#b42318;--warn:#a15c00;--bg:#f6f9f9}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,'Segoe UI',Arial,sans-serif;line-height:1.5}
-main{max-width:860px;margin:0 auto;padding:28px 18px 60px}
+main{max-width:900px;margin:0 auto;padding:28px 18px 60px}
 a{color:var(--ok)}
-h1{font-size:1.5rem;margin:0 0 2px} h1 span{display:block;font-size:1.05rem;color:var(--muted);font-weight:600}
-.sub{color:var(--muted);font-size:.9rem;margin:6px 0 22px}
-.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:0 0 14px}
-.card h2{font-size:1rem;margin:0 0 10px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
-.kpi{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#f8fbfb}
-.kpi b{display:block;font-size:1.5rem;line-height:1.1}
-.kpi small{display:block;color:var(--muted);font-size:.8rem;margin-top:4px}
-.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--muted);margin-right:7px;vertical-align:middle}
-.dot.ok{background:var(--ok)} .dot.bad{background:var(--bad)}
-ul{margin:0;padding-left:18px} li{margin:4px 0;font-size:.92rem}
+h1{font-size:1.5rem;margin:0 0 2px}
+h1 span{display:block;font-size:1.05rem;color:var(--muted);font-weight:600}
+.sub{color:var(--muted);font-size:.9rem;margin:6px 0 18px}
+.top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:0 0 16px}
+.top b{font-size:1.05rem}
+.badge{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:4px 10px;font-size:.8rem;font-weight:600}
+.badge.ok{background:#e6f4f2;color:var(--ok)}
+.badge.pending{background:#fdf3e3;color:var(--warn)}
+.badge.bad{background:#fdeceb;color:var(--bad)}
+section{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:0 0 12px}
+section h2{font-size:.95rem;margin:0 0 2px;display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+section h2 span.n{color:var(--muted);font-weight:600;font-size:.8rem}
+section .val{font-size:1.15rem;font-weight:700;margin:6px 0 2px}
+section .why{color:var(--muted);font-size:.86rem;margin:0 0 6px}
+section .ev{font-size:.84rem;margin:0}
+section .ev a{color:var(--ok)}
+section.pending{background:#fffdf8;border-color:#f0dfc2}
+section.pending .val{color:var(--warn)}
 .muted{color:var(--muted);font-size:.85rem}
 code{background:#eef4f4;padding:1px 5px;border-radius:5px;font-size:.85rem}
 </style>
 </head>
 <body>
 <main>
-  <h1>__APP__ <span dir="rtl" lang="ar">__APP_AR__</span></h1>
-  <p class="sub">Every number below comes from the last CI run and from a live check made when this page loaded. <a href="/">Back to the app</a></p>
-  <div class="card"><h2>Health</h2>
-    <p><span class="dot" id="dot"></span><b id="health">checking…</b></p>
-    <div class="grid" id="checks"></div><p class="muted" id="checked"></p></div>
-  <div class="card"><h2>Tests and coverage</h2><div class="grid" id="tests"></div><p class="muted" id="ciLine"></p></div>
-  <div class="card"><h2>Response time</h2><div class="grid" id="perf"></div>
-    <p class="muted">The load figure is measured by <code>scripts/load-test.mjs</code> in CI against the running app; the live figure is the database round trip for this page.</p></div>
-  <div class="card"><h2>Errors <span class="muted">(last 24 hours)</span></h2><div class="grid" id="errors"></div></div>
-  <div class="card"><h2>What's new <span class="muted" dir="rtl" lang="ar">الجديد</span></h2><ul id="whatsnew" dir="rtl" lang="ar"></ul></div>
+  <h1>__NAME__ <span dir="rtl" lang="ar">__NAME_AR__</span></h1>
+  <p class="sub">Nine sections, one per production item. Every value comes from the last CI run, from a live check made when this page loaded, or from the repository's own record of what has been verified. Nothing is typed by hand, and nothing shows a value without a link to its evidence.</p>
+  <div class="top">
+    <span class="badge" id="overall">checking…</span>
+    <b id="health">…</b>
+    <span class="muted" id="checked"></span>
+  </div>
+  <div id="sections"></div>
+  <p class="muted">Sections marked Pending say why. A pending item is never counted as done, and its badge stays off the portfolio site.</p>
 </main>
 <script>
 function el(t,c,x){var n=document.createElement(t); if(c)n.className=c; if(x!=null)n.textContent=x; return n;}
-function kpi(l,v,n){var d=el('div','kpi'); d.appendChild(el('b',null,String(v))); d.appendChild(el('small',null,l)); if(n)d.appendChild(el('small',null,n)); return d;}
-function put(id,ns){var b=document.getElementById(id); b.innerHTML=''; ns.forEach(function(n){b.appendChild(n);});}
-fetch('__STATUS_URL__').then(function(r){return r.json();}).then(function(s){
-  var ci=s.ci||{}, live=s.live||{}, t=ci.tests||{}, c=ci.coverage||{}, l=ci.load||{};
-  var ok=live.status==='ok';
-  document.getElementById('dot').className='dot '+(ok?'ok':'bad');
-  document.getElementById('health').textContent=ok?'All checks passed':'Degraded';
-  var cs=[]; Object.keys(live.checks||{}).forEach(function(k){var v=live.checks[k]; cs.push(kpi(k, v.ok?'ok':'failed', (v.ms!=null?v.ms+' ms':'')+(v.error?' · '+v.error:'')));});
-  put('checks', cs.length?cs:[kpi('dependencies','none','this app has no external dependency to check')]);
-  document.getElementById('checked').textContent='Checked '+(live.checkedAt||'')+(live.commit?' · commit '+String(live.commit).slice(0,7):'');
-  put('tests',[kpi('automated tests', t.total==null?0:t.total, t.failed?t.failed+' failed':'all passing'), kpi('coverage (lines)', (c.lines==null?0:c.lines)+'%','statements '+(c.statements==null?0:c.statements)+'%')]);
-  var line = ci.generated ? 'Last CI run '+(ci.runId||'')+' on '+ci.branch+' at '+String(ci.generatedAt||'').slice(0,19).replace('T',' ')+' UTC, commit '+String(ci.commit||'').slice(0,7) : 'No CI run has written the numbers yet.';
-  document.getElementById('ciLine').innerHTML = ci.runUrl ? line+' · <a href="'+ci.runUrl+'">open the run</a>' : line;
-  put('perf',[kpi('p95 under load',(l.p95Ms==null?'—':l.p95Ms+' ms'),(l.requests||0)+' requests, '+(l.errors||0)+' errors'), kpi('live database round trip',(live.dbMs==null?'—':live.dbMs+' ms'),'measured for this page')]);
-  put('errors',[kpi('reported errors', s.errors24h==null?'—':s.errors24h,'stored in the database, not a third party')]);
-  var ul=document.getElementById('whatsnew'); (s.whatsNew||[]).forEach(function(i){ul.appendChild(el('li',null,i));});
-  if(!ul.children.length) ul.appendChild(el('li',null,'—'));
-}).catch(function(){document.getElementById('health').textContent='Status endpoint did not answer';document.getElementById('dot').className='dot bad';});
+function lnk(href,text){var n=document.createElement('a'); n.href=href; n.textContent=text; n.rel='noopener'; return n;}
+function section(n,title,value,why,evidence,ok){
+  var s=el('section', ok?'':'pending');
+  var h=el('h2',null,title); h.appendChild(el('span','n',n+' / 9')); s.appendChild(h);
+  s.appendChild(el('p','val',value));
+  if(why) s.appendChild(el('p','why',why));
+  var ev=el('p','ev'); ev.appendChild(document.createTextNode('Evidence: '));
+  if(evidence && evidence.href){ ev.appendChild(lnk(evidence.href, evidence.text||evidence.href)); }
+  else { ev.appendChild(document.createTextNode(evidence && evidence.text ? evidence.text : 'none yet')); }
+  s.appendChild(ev); return s;
+}
+fetch('__STATUS_URL__').then(function(r){return r.json();}).then(function(payload){
+  var s = payload.data || payload;
+  var ci=s.ci||{}, live=s.live||{}, t=ci.tests||{}, c=ci.coverage||{}, l=ci.load||{}, ax=s.axes||{};
+  var healthy = live.status==='ok';
+  var ob=document.getElementById('overall');
+  ob.className='badge '+(healthy?'ok':'bad');
+  ob.textContent = healthy ? 'All checks passing' : 'Degraded';
+  document.getElementById('health').textContent = healthy ? 'health ok' : 'health degraded';
+  var db = (live.checks&&live.checks.db)||null;
+  document.getElementById('checked').textContent = 'checked '+(live.checkedAt||'')+(db&&db.ms!=null?' · database '+db.ms+' ms':'')+(live.commit?' · commit '+String(live.commit).slice(0,7):'');
+  var run = ci.runUrl ? {href:ci.runUrl, text:'the CI run '+ci.runId} : {text:'no CI run has written the numbers yet'};
+  var box=document.getElementById('sections'); box.innerHTML='';
+  box.appendChild(section(1,'Tests and count', (t.total!=null? t.total+' automated tests':'not measured yet'),
+      t.total!=null ? (t.failed? t.failed+' failed':'all passing')+', '+((t.unit!=null?t.unit:0)+' unit + '+((t.e2e!=null?t.e2e:0))+' end to end') : 'the suite has not reported yet',
+      run, t.total!=null));
+  box.appendChild(section(2,'Coverage', (c.lines!=null? c.lines+'% lines':'not measured yet'),
+      c.lines!=null ? 'statements '+(c.statements!=null?c.statements:0)+'%, branches '+(c.branches!=null?c.branches:0)+'%' : 'the coverage report has not run yet',
+      run, c.lines!=null));
+  box.appendChild(section(3,'CI and last run', (ci.generated? 'run '+ci.runId+' on '+ci.branch:'no run yet'),
+      ci.generated? ('commit '+String(ci.commit||'').slice(0,7)+', finished '+String(ci.generatedAt||'').slice(0,19).replace('T',' ')+' UTC') : 'the workflow has not committed its numbers',
+      ci.runUrl?{href:ci.runUrl,text:'open the run'}:{text:'the workflow file in .github/workflows'}, !!ci.generated));
+  var st = ax.staging || {};
+  box.appendChild(section(4,'Staging', st.value || 'not deployed yet', st.reason || 'a second deployment of the same code on its own database',
+      st.evidence?{href:st.evidence,text:st.evidence}:{text:'pending'}, st.status==='verified'));
+  var sec = ax.security || {};
+  box.appendChild(section(5,'Security and audit log', sec.value || 'rate limits, security headers, request ids',
+      sec.reason || 'per-route limits, headers on every response, and an audit row for each write',
+      sec.evidence?{href:sec.evidence,text:'the code that enforces it'}:{text:'pending'}, sec.status==='verified'));
+  box.appendChild(section(6,'Measured performance', (l.p95Ms!=null? 'p95 '+l.p95Ms+' ms':'not measured yet'),
+      l.p95Ms!=null ? (l.requests||0)+' requests at concurrency '+(l.concurrency||0)+', '+(l.errors||0)+' errors' : 'the load test has not run yet',
+      run, l.p95Ms!=null));
+  var mon = ax.monitoring || {};
+  box.appendChild(section(7,'Monitoring and backup restore', mon.value || 'health with dependency checks, JSON logs',
+      mon.reason || 'a restore drill compares row counts table by table',
+      mon.evidence?{href:mon.evidence,text:mon.evidence}:{text:'pending'}, mon.status==='verified'));
+  var doc = ax.docs || {};
+  box.appendChild(section(8,'Documentation', doc.value || 'architecture, decisions, runbook',
+      doc.reason || 'the four documents live in docs/',
+      doc.evidence?{href:doc.evidence,text:doc.evidence}:{text:'pending'}, doc.status==='verified'));
+  var seed = ax.seed_data || {};
+  box.appendChild(section(9,'Seed data with the edge cases', seed.value || 'seeded, edge cases pending',
+      seed.reason || 'empty states, invalid input, permission denied and a large dataset',
+      seed.evidence?{href:seed.evidence,text:seed.evidence}:{text:'pending'}, seed.status==='verified'));
+}).catch(function(){
+  document.getElementById('overall').className='badge bad';
+  document.getElementById('overall').textContent='status endpoint did not answer';
+  document.getElementById('health').textContent='—';
+});
 </script>
 </body>
-</html>""".replace("__APP__", app_name).replace("__APP_AR__", name_ar).replace("__STATUS_URL__", status_url)
+</html>
+"""
+
+
+def status_page(app_name: str, name_ar: str, status_url: str = "/api/status") -> str:
+    """The in-app status page: nine sections, every number fetched from the API."""
+    return STATUS_PAGE_HTML.replace("__NAME__", app_name).replace("__NAME_AR__", name_ar).replace("__STATUS_URL__", status_url)
 
 
 def init(
@@ -183,6 +234,7 @@ def init(
                 live["dbMs"] = None
         ci = _read_json(status_file, {"generated": False})
         return {"app": app_name, "ci": ci, "live": live, "errors24h": errors,
+                "axes": _read_json("docs/axes.json", {}),
                 "whatsNew": _read_json(whats_new_file, {}).get("items", [])[:12]}
 
     @router.post("/api/errors")

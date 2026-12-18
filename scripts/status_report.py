@@ -28,6 +28,10 @@ def junit_counts(path: str | None) -> tuple[int, int]:
     if not path or not Path(path).exists():
         return 0, 0
     root = ElementTree.parse(path).getroot()
+    if root.tag == "testsuites" and root.get("tests") is not None:
+        tests = int(root.get("tests", 0))
+        failures = int(root.get("failures", 0)) + int(root.get("errors", 0))
+        return tests - failures, failures
     suites = [root] if root.tag == "testsuite" else list(root.iter("testsuite"))
     tests = sum(int(s.get("tests", 0)) for s in suites)
     failures = sum(int(s.get("failures", 0)) + int(s.get("errors", 0)) for s in suites)
@@ -79,10 +83,10 @@ def main() -> None:
             "failed": failed + e2e_failed,
         },
         "coverage": {
-            "statements": coverage.get("percent_covered", 0),
-            "branches": coverage.get("percent_covered", 0),
-            "functions": coverage.get("percent_covered", 0),
-            "lines": coverage.get("percent_covered", 0),
+            "statements": round(float(coverage.get("percent_covered", 0)), 1),
+            "branches": round(float(coverage.get("percent_covered", 0)), 1),
+            "functions": round(float(coverage.get("percent_covered", 0)), 1),
+            "lines": round(float(coverage.get("percent_covered", 0)), 1),
         },
         "load": {"p95Ms": load.get("p95Ms"), "requests": load.get("requests", 0), "errors": load.get("errors", 0)},
         "whatsNew": whats_new,

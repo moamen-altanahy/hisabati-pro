@@ -1,6 +1,7 @@
 import hashlib
 import hmac
 import os
+from contextlib import contextmanager
 import re
 import secrets
 from datetime import date as _date
@@ -611,8 +612,34 @@ def _kit_write(sql, params=()):
         con.close()
 
 
+
+class _KitTx:
+    def __init__(self, con):
+        self.con = con
+
+    def execute(self, sql, params=()):
+        return self.con.execute(sql, params)
+
+
+@contextmanager
+def _kit_transaction():
+    """One connection for the demo rollback case: committed at the end, rolled back on any error."""
+    con = db.connect()
+    try:
+        try:
+            con.execute("BEGIN")
+        except Exception:  # noqa: BLE001
+            pass
+        yield _KitTx(con)
+        con.commit()
+    except Exception:
+        con.rollback()
+        raise
+    finally:
+        con.close()
+
 portfolio_kit.init(app, query=_kit_query, execute=_kit_write, app_name="hisabati-pro", name_ar="حساباتي برو", guard_writes=False)
-demo.install(app, query=_kit_query, audit=lambda q, **kw: portfolio_kit.audit(_kit_write, **kw), app_name="hisabati-pro")
+demo.install(app, query=_kit_query, audit=lambda q, **kw: portfolio_kit.audit(_kit_write, **kw), app_name="hisabati-pro", transaction=_kit_transaction)
 
 
 @app.get("/api/health")

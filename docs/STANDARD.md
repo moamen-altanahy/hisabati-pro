@@ -127,6 +127,17 @@ Then check the live page yourself: open the status page on the deployed URL and 
 match the run, the health dot is green, and "what's new" lists this upgrade. A screenshot of that
 page is the evidence for the delivery.
 
+### Two checks a client would make, and we missed once
+
+- **A public demo endpoint returns only what the demo wrote.** A demo route that reads "the newest rows"
+  reads real business rows the moment the app has any: another company's customer names, a real invoice
+  summary, an activity log with actual amounts in it. Scope every demo query to demo data, and add a test
+  that seeds a business row and proves the demo endpoint never returns it.
+- **Every route the status page promises is proven on the deployed URL.** A route that exists in the repo
+  can still miss the deployed app: a missing rewrite drops it into the SPA catch-all and the visitor gets
+  the login screen where the page advertised a demo. Curl each promised route on the live host and check
+  the body, not only the status code.
+
 ---
 
 ## 6. What never goes on the site or in the case study

@@ -20,7 +20,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from fastapi import APIRouter, FastAPI, Request
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -116,44 +116,65 @@ fetch('__STATUS_URL__').then(function(r){return r.json();}).then(function(payloa
   document.getElementById('checked').textContent = 'checked '+(live.checkedAt||'')+(db&&db.ms!=null?' · database '+db.ms+' ms':'')+(live.commit?' · commit '+String(live.commit).slice(0,7):'');
   var run = ci.runUrl ? {href:ci.runUrl, text:'the CI run '+ci.runId} : {text:'no CI run has written the numbers yet'};
   var box=document.getElementById('sections'); box.innerHTML='';
-  box.appendChild(section(1,'Tests and count', (t.total!=null? t.total+' automated tests':'not measured yet'),
-      t.total!=null ? (t.failed? t.failed+' failed':'all passing')+', '+((t.unit!=null?t.unit:0)+' unit + '+((t.e2e!=null?t.e2e:0))+' end to end') : 'the suite has not reported yet',
-      run, t.total!=null));
-  box.appendChild(section(2,'Coverage', (c.lines!=null? c.lines+'% lines':'not measured yet'),
-      c.lines!=null ? 'statements '+(c.statements!=null?c.statements:0)+'%, branches '+(c.branches!=null?c.branches:0)+'%' : 'the coverage report has not run yet',
-      run, c.lines!=null));
+  var dbcheck=(live.checks&&live.checks.db)||null;
+  var real = ax.real_data || {};
+  box.appendChild(section(1,'A real database and a real API', real.value || (dbcheck&&dbcheck.ok? 'PostgreSQL behind the API':'not verified yet'),
+      real.reason || (dbcheck&&dbcheck.ok? 'every number on this page is fetched from the API, which reads PostgreSQL; there is no data file inside the page' : 'the database check did not answer'),
+      real.evidence?{href:real.evidence,text:real.evidence}:{text:'pending'}, real.status==='verified' || !!(dbcheck&&dbcheck.ok)));
+  box.appendChild(section(2,'Unit, integration and end-to-end tests with a coverage number',
+      (t.total!=null? t.total+' automated tests':'not measured yet')+(c.lines!=null? ', '+c.lines+'% line coverage':''),
+      t.total!=null ? (t.failed? t.failed+' failed':'all passing')+', '+((t.unit!=null?t.unit:0)+' unit, '+((t.integration!=null?t.integration:0))+' integration, '+((t.e2e!=null?t.e2e:0))+' end to end')
+                    : 'the suite has not reported yet',
+      run, t.total!=null && c.lines!=null));
   var numbersCommit = String(ci.commit||'').slice(0,7);
   var buildCommit = String(((payload||{}).build||{}).commit||'').slice(0,7);
   var commitLine = ci.generated
       ? ('numbers from commit '+numbersCommit+(buildCommit? (buildCommit===numbersCommit? ' (this build)' : ' · this build is '+buildCommit+', so the numbers predate it by a deploy') : '')+', finished '+String(ci.generatedAt||'').slice(0,19).replace('T',' ')+' UTC')
       : 'the workflow has not committed its numbers';
-  box.appendChild(section(3,'CI and last run', (ci.generated? 'run '+ci.runId+' on '+ci.branch:'no run yet'),
-      commitLine,
-      ci.runUrl?{href:ci.runUrl,text:'open the run'}:{text:'the workflow file in .github/workflows'}, !!ci.generated));
   var st = ax.staging || {};
-  box.appendChild(section(4,'Staging', st.value || 'not deployed yet', st.reason || 'a second deployment of the same code on its own database',
-      st.evidence?{href:st.evidence,text:st.evidence}:{text:'pending'}, st.status==='verified'));
+  box.appendChild(section(3,'CI/CD that deploys itself, and a staging environment',
+      (ci.generated? 'run '+ci.runId+' on '+ci.branch+' deploys on green':'no run yet')+(st.status==='verified'? '; staging is live on its own database':''),
+      commitLine+(st.status==='verified'? ' · '+st.value : ' · '+(st.reason||'staging is not deployed yet')),
+      ci.runUrl?{href:ci.runUrl,text:'open the run'}:{text:'the workflow file in .github/workflows'}, !!ci.generated && st.status==='verified'));
   var sec = ax.security || {};
-  box.appendChild(section(5,'Security and audit log', sec.value || 'rate limits, security headers, request ids',
+  box.appendChild(section(4,'Security: permissions, rate limits, vulnerability protection, audit log', sec.value || 'rate limits, security headers, request ids',
       sec.reason || 'per-route limits, headers on every response, and an audit row for each write',
       sec.evidence?{href:sec.evidence,text:'the code that enforces it'}:{text:'pending'}, sec.status==='verified'));
-  box.appendChild(section(6,'Measured performance', (l.p95Ms!=null? 'p95 '+l.p95Ms+' ms':'not measured yet'),
+  box.appendChild(section(5,'Performance: indexes, cache, measured response time, load test', (l.p95Ms!=null? 'p95 '+l.p95Ms+' ms':'not measured yet'),
       l.p95Ms!=null ? (l.requests||0)+' requests at concurrency '+(l.concurrency||0)+', '+(l.errors||0)+' errors' : 'the load test has not run yet',
       run, l.p95Ms!=null));
   var mon = ax.monitoring || {};
   var dr = ci.drill || null;
   var monValue = dr ? ('a restore drill restored '+dr.tablesMatched+' of '+dr.tablesCompared+' tables with identical row counts')
                     : (mon.value || 'health with dependency checks, JSON logs');
-  box.appendChild(section(7,'Monitoring and backup restore', monValue,
+  box.appendChild(section(6,'Monitoring: structured logs, error tracking, health check, backup and restore', monValue,
       dr ? ('the drill dumped the database ('+(Math.round((dr.dumpBytes||0)/1024))+' KB), restored it and compared row counts; '+(dr.ok?'all tables matched':'a table did not match'))
          : (mon.reason || 'a restore drill compares row counts table by table'),
       mon.evidence?{href:mon.evidence,text:mon.evidence}:{text:'pending'}, mon.status==='verified'));
   var doc = ax.docs || {};
-  box.appendChild(section(8,'Documentation', doc.value || 'architecture, decisions, runbook',
+  box.appendChild(section(7,'Documentation: architecture, decisions, API docs, how to run', doc.value || 'architecture, decisions, runbook',
       doc.reason || 'the four documents live in docs/',
       doc.evidence?{href:doc.evidence,text:doc.evidence}:{text:'pending'}, doc.status==='verified'));
   var seed = ax.seed_data || {};
-  box.appendChild(section(9,'Seed data with the edge cases', seed.value || 'seeded, edge cases pending',
+  box.appendChild(section(8,'Realistic seed data, error cases and limits a visitor can try', seed.value || 'seeded, edge cases pending',
+      seed.reason || 'empty states, invalid input, permission denied and a large dataset',
+      seed.evidence?{href:seed.evidence,text:seed.evidence}:{text:'pending'}, seed.status==='verified'));
+  var vid = ax.demo_video || {};
+  (function(){
+    function row(ok, label){
+      box.appendChild(section(9,'A short demo video and a case study',
+        ok ? (label+' and a written case study') : (vid.value || 'not recorded yet'),
+        ok ? (label==='recording in this deployment'
+              ? 'the recording is served by this deployment and answered when this page loaded; the case study is in docs/'
+              : 'the walkthrough is published on the portfolio site and answered when this page loaded; the case study is in docs/')
+           : (vid.reason || 'the walkthrough video and the case study have not been published'),
+        vid.url ? {href:vid.url,text:vid.url} : {text:'pending'}, !!ok));
+    }
+    if(!vid.url){ row(false); return; }
+    fetch(vid.url,{method:'HEAD'}).then(function(r){
+      row(r.ok || r.status===405 || r.type==='opaque', vid.kind==='portfolio' ? 'walkthrough on the portfolio site' : 'recording in this deployment');
+    }).catch(function(){ row(false); });
+  })();
       seed.reason || 'empty states, invalid input, permission denied and a large dataset',
       seed.evidence?{href:seed.evidence,text:seed.evidence}:{text:'pending'}, seed.status==='verified'));
 }).catch(function(){
@@ -351,6 +372,16 @@ def init(
             return {"count": error_count(query)}
         except Exception:  # noqa: BLE001
             return {"count": None}
+
+
+    def demo_video_route():
+        """The walkthrough recording, served by this deployment so the status page can link it."""
+        path = Path(__file__).resolve().parent.parent / "docs" / "walkthrough-video.mp4"
+        if not path.exists():
+            return JSONResponse({"error": "no recording in this deployment"}, status_code=404)
+        return FileResponse(str(path), media_type="video/mp4", filename="walkthrough-video.mp4")
+
+    router.add_api_route("/demo/video", demo_video_route, methods=["GET", "HEAD"])
 
     router.add_api_route("/api/audit", audit_tail, methods=["GET"])
     app.include_router(router)

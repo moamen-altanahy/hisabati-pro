@@ -18,5 +18,16 @@
     "status": "verified",
     "value": "a starter dataset a new account can load, plus empty-state and invalid-input tests",
     "evidence": "https://github.com/moamen-altanahy/hisabati-pro/blob/main/app/main.py"
+  },
+  "real_data": {
+    "status": "verified",
+    "value": "PostgreSQL behind the API: every number on this page is fetched from it, and no data file sits inside the page",
+    "evidence": "https://github.com/moamen-altanahy/hisabati-pro/blob/main/app/db.py"
+  },
+  "demo_video": {
+    "status": "pending",
+    "kind": "portfolio",
+    "value": "the case study is written; the walkthrough is not published yet",
+    "reason": "no recording is stored in this repository and the portfolio site has not published this project's walkthrough yet"
   }
 }

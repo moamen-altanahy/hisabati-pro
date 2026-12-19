@@ -2,6 +2,7 @@
 All SQL in the app uses `?` placeholders and parameters, never string formatting."""
 import os
 import sqlite3
+from contextlib import contextmanager
 from decimal import Decimal
 
 DB_PATH = os.environ.get("DB_PATH", os.path.join(os.path.dirname(os.path.dirname(__file__)), "data", "hisabati.db"))
@@ -166,3 +167,14 @@ def init():
     con.executescript(PG_SCHEMA if using_postgres() else SCHEMA)
     _relabel(con)
     con.close()
+
+
+class _Tx:
+    def __init__(self, con, sql):
+        self.con = con
+        self._sql = sql
+
+    def execute(self, sql, params=()):
+        cur = self.con.cursor()
+        cur.execute(self._sql(sql), params)
+        return cur

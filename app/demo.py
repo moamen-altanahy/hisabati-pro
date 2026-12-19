@@ -6,6 +6,8 @@ its own budget, separate from the app's write limit, so the demo cannot exhaust 
 """
 from __future__ import annotations
 
+import os
+
 import time
 import uuid
 from collections import defaultdict, deque
@@ -70,7 +72,17 @@ pre{background:#0f1c22;color:#d9e6ea;border-radius:10px;padding:12px;font-size:1
     <p>Writes one demo audit row, then reads the newest rows back, so you see the row the action just created.</p>
     <button onclick="go('audit')">Write and read the audit log</button><pre id="audit">—</pre></div>
 
-  <div class="card"><h2>5. Backup, restore and documentation evidence</h2>
+
+  <div class="card"><h2>5. The boundaries the app enforces</h2>
+    <p>Runs the awkward inputs a real business hits - zero, a negative amount, a very large amount, text where a number belongs, an empty body and a duplicate key - through the same rule the write route uses, and shows what each one gets back.</p>
+    <button onclick="go('limits')">Run the boundary cases</button><pre id="limits">—</pre></div>
+
+  <div class="card"><h2>6. An empty result and a rollback</h2>
+    <p>One button asks for a filter that matches nothing, so you see the empty state. The other opens a transaction, writes a row, fails on purpose, and shows that the row is gone.</p>
+    <button onclick="go('empty')">Show the empty state</button><pre id="empty">—</pre>
+    <button onclick="go('rollback')">Fail a transaction and roll it back</button><pre id="rollback">—</pre></div>
+
+  <div class="card"><h2>7. Backup, restore and documentation evidence</h2>
     <p>The restore drill and the documents live in the repository; the status page links them with the numbers they produced.</p>
     <p><a href="/status">Open the status page</a> · <a href="/docs">API reference</a></p></div>
 </main>
@@ -86,6 +98,9 @@ function show(id, data){ document.getElementById(id).textContent = JSON.stringif
 async function go(kind){
   if(kind==='refuse') return show('refuse', await call('GET', BASE+'/demo/refuse'));
   if(kind==='invalid') return show('invalid', await call('POST', BASE+'/demo/write', {amount: -5}));
+  if(kind==='limits') return show('limits', await call('GET', BASE+'/demo/limits'));
+  if(kind==='empty') return show('empty', await call('GET', BASE+'/demo/empty'));
+  if(kind==='rollback') return show('rollback', await call('GET', BASE+'/demo/rollback'));
   if(kind==='limit'){
     const out=[]; for(let i=1;i<=5;i++){ out.push(await call('GET', BASE+'/demo/limited')); }
     return show('limit', out);
@@ -101,11 +116,33 @@ async function go(kind){
 </html>"""
 
 
+def _is_pg():
+    """True when the app is talking to PostgreSQL rather than the sqlite fallback."""
+    return os.environ.get("DATABASE_URL", "").startswith(("postgres://", "postgresql://"))
+
+
+def _validate_write(body):
+    """The write rule in one place, so the route and the limits demo cannot drift apart."""
+    body = body or {}
+    note = str(body.get("note") or "").strip()
+    amount = body.get("amount")
+    if not note and amount is None:
+        return 422, {"error": "validation_error", "fields": {"note": "required when no amount is given"}}
+    if amount is not None:
+        try:
+            amount = float(amount)
+        except (TypeError, ValueError):
+            return 422, {"error": "validation_error", "fields": {"amount": "must be a number"}}
+        if amount <= 0:
+            return 422, {"error": "validation_error", "fields": {"amount": "must be greater than zero"}}
+    return 201, {"stored": True, "note": note or None, "amount": amount}
+
+
 def page(app_name: str, name_ar: str, base: str = "/api") -> str:
     return PAGE.replace("__NAME_AR__", name_ar).replace("__BASE__", base).replace("__NAME__", app_name)
 
 
-def install(app: FastAPI, query, audit, app_name: str = "app", name_ar: str = "عرض موجّه", base: str = "/api") -> None:
+def install(app: FastAPI, query, audit, app_name: str = "app", name_ar: str = "عرض موجّه", base: str = "/api", transaction=None) -> None:
     """Wire the guided demo. `query` runs SQL, `audit` writes one audit row."""
     router = APIRouter()
 
@@ -133,24 +170,80 @@ def install(app: FastAPI, query, audit, app_name: str = "app", name_ar: str = "�
             body = await request.json()
         except Exception:  # noqa: BLE001
             body = {}
-        note = str(body.get("note") or "").strip()
-        amount = body.get("amount")
-        if not note and amount is None:
-            return JSONResponse({"status": 422, "error": "validation_error", "fields": {"note": "required when no amount is given"}, "request_id": rid}, status_code=422)
-        if amount is not None:
-            try:
-                amount = float(amount)
-            except (TypeError, ValueError):
-                return JSONResponse({"status": 422, "error": "validation_error", "fields": {"amount": "must be a number"}, "request_id": rid}, status_code=422)
-            if amount <= 0:
-                return JSONResponse({"status": 422, "error": "validation_error", "fields": {"amount": "must be greater than zero"}, "request_id": rid}, status_code=422)
-        audit(query, actor=DEMO_ACTOR, entity="demo", action="demo_write", entity_id=uuid.uuid4().hex[:8], request_id=rid, detail={"note": note or None, "amount": amount})
-        return JSONResponse({"status": 201, "stored": True, "entity": "demo", "note": note or None, "amount": amount, "request_id": rid}, status_code=201)
+        status, payload = _validate_write(body)
+        if status != 201:
+            return JSONResponse({**payload, "status": status, "request_id": rid}, status_code=status)
+        audit(query, actor=DEMO_ACTOR, entity="demo", action="demo_write", entity_id=uuid.uuid4().hex[:8], request_id=rid, detail={"note": payload["note"], "amount": payload["amount"]})
+        return JSONResponse({**payload, "status": 201, "entity": "demo", "request_id": rid}, status_code=201)
 
     @router.get("/demo/audit")
     def demo_audit(limit: int = 5):
         rows = query("SELECT ts, actor, entity, action, entity_id, request_id FROM audit_log WHERE entity = ? ORDER BY id DESC LIMIT ?", ("demo", max(1, min(limit, 20))))
         return {"count": len(rows), "rows": rows}
+
+
+
+    if transaction is not None:
+        @router.get("/demo/rollback")
+        def demo_rollback():
+            """Two inserts in one transaction, the second deliberately invalid: the first must vanish."""
+            try:
+                with transaction() as tx:
+                    tx.execute("DROP TABLE IF EXISTS demo_rollback_probe")
+                    tx.execute("CREATE TABLE demo_rollback_probe (id INTEGER PRIMARY KEY, note TEXT NOT NULL)")
+            except Exception:  # noqa: BLE001
+                pass
+            def probe_rows():
+                rows = query("SELECT COUNT(*) AS n FROM demo_rollback_probe")
+                return rows[0]["n"] if rows else 0
+            before = probe_rows()
+            error = None
+            try:
+                with transaction() as tx:
+                    tx.execute("INSERT INTO demo_rollback_probe (id, note) VALUES (1, 'the first row, which must not survive')")
+                    tx.execute("INSERT INTO demo_rollback_probe (id, note) VALUES (2, NULL)")
+            except Exception as exc:  # noqa: BLE001
+                error = str(exc)[:180]
+            after = probe_rows()
+            return {"case": "two inserts in one transaction, the second one invalid",
+                    "error": error, "rows_before": before, "rows_after": after,
+                    "rolled_back": before == after,
+                    "note": "the app opened a transaction, wrote the first row, failed on the second, and the database undid the first"}
+
+    @router.get("/demo/empty")
+    def demo_empty():
+        if _is_pg():
+            found = query("SELECT table_name AS name FROM information_schema.tables WHERE table_schema = 'public' ORDER BY 1 LIMIT 1")
+        else:
+            found = query("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY 1 LIMIT 1")
+        table = found[0]["name"] if found else None
+        if not table:
+            return {"status": 200, "rows": 0, "note": "the database has no tables yet, which is the empty state itself"}
+        rows = query('SELECT COUNT(*) AS n FROM "' + table + '" WHERE 1 = 0')
+        n = rows[0]["n"] if rows else 0
+        return {"status": 200, "rows": n, "table": table, "note": "a filter that matches nothing: this is the empty state the app renders instead of a blank table"}
+
+    @router.get("/demo/limits")
+    def demo_limits():
+        """Every boundary the app enforces, run through the same rule the real route uses."""
+        cases = []
+        for name, body in [("zero amount", {"amount": 0}), ("negative amount", {"amount": -25}),
+                           ("a very large amount", {"amount": 1e12}), ("text where a number belongs", {"amount": "abc"}),
+                           ("an empty body", {})]:
+            status, payload = _validate_write(body)
+            cases.append({"case": name, "status": status, "message": payload.get("fields") or payload.get("message") or "accepted"})
+        if transaction is not None:
+            dup = {"status": 201, "message": "the database accepted a duplicate, which it must not"}
+            try:
+                with transaction() as tx:
+                    tx.execute("DROP TABLE IF EXISTS demo_dup_probe")
+                    tx.execute("CREATE TABLE demo_dup_probe (id INTEGER PRIMARY KEY, note TEXT)")
+                    tx.execute("INSERT INTO demo_dup_probe (id, note) VALUES (1, 'first row')")
+                    tx.execute("INSERT INTO demo_dup_probe (id, note) VALUES (1, 'second row with the same key')")
+            except Exception as exc:  # noqa: BLE001
+                dup = {"status": 409, "message": str(exc)[:120]}
+            cases.append({"case": "a duplicate key", **dup})
+        return {"count": len(cases), "cases": cases, "note": "each case is the app's own rule, not a description of it"}
 
     @router.get("/demo/limited")
     def demo_limited(request: Request):

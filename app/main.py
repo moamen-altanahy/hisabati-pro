@@ -66,6 +66,13 @@ async def request_context(request: Request, call_next):
     response.headers.setdefault("X-Frame-Options", "DENY")
     response.headers.setdefault("Referrer-Policy", "no-referrer")
     response.headers.setdefault("Permissions-Policy", "geolocation=(), microphone=(), camera=()")
+    # Everything the app renders is its own, plus the Swagger bundle it loads from jsDelivr.
+    response.headers.setdefault(
+        "Content-Security-Policy",
+        "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
+        "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' data:; "
+        "connect-src 'self'; font-src 'self' data:; frame-ancestors 'none'; base-uri 'self'; object-src 'none'",
+    )
     if os.environ.get("COOKIE_SECURE", "0") == "1":
         response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
     return response
@@ -662,8 +669,29 @@ def health():
         "version": os.environ.get("APP_VERSION", "1.1.0"),
         "commit": os.environ.get("VERCEL_GIT_COMMIT_SHA") or os.environ.get("GIT_COMMIT") or "dev",
         "checks": {"db": check},
+        "database_engine": "postgres" if _using_postgres() else "sqlite",
+        "database_host": _database_host(),
     }
     return JSONResponse(body, status_code=status_code)
+
+
+def _using_postgres():
+    from . import db as _db
+
+    return _db.using_postgres()
+
+
+def _database_host():
+    """The host the app actually reads, so a SQLite fallback cannot pass as Postgres."""
+    import os as _os
+    from urllib.parse import urlparse
+
+    url = _os.environ.get("DATABASE_URL", "")
+    if url:
+        return urlparse(url).hostname or ""
+    from . import db as _db
+
+    return _os.path.basename(_db.DB_PATH or "")
 
 
 app.add_middleware(GZipMiddleware, minimum_size=600)

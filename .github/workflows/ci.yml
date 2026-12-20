@@ -49,7 +49,7 @@ jobs:
         run: |
           coverage run -m pytest -q --junitxml=junit.xml
           coverage json -o coverage.json
-          coverage report
+          coverage report --fail-under=70
       - name: Start the app
         run: |
           uvicorn app.main:app --host 127.0.0.1 --port 3000 > /tmp/app.log 2>&1 &

@@ -82,6 +82,9 @@ CREATE INDEX IF NOT EXISTS ix_jl_entry ON journal_lines(entry_id);
 CREATE INDEX IF NOT EXISTS ix_pay_inv ON payments(invoice_id);
 CREATE INDEX IF NOT EXISTS ix_pay_user ON payments(user_id);
 CREATE INDEX IF NOT EXISTS ix_party_user ON parties(user_id);
+CREATE INDEX IF NOT EXISTS ix_inv_date ON invoices(user_id, date);
+CREATE INDEX IF NOT EXISTS ix_pay_date ON payments(user_id, date);
+CREATE INDEX IF NOT EXISTS ix_exp_user_date ON expenses(user_id, date);
 """
 
 PG_SCHEMA = (SCHEMA.replace("INTEGER PRIMARY KEY AUTOINCREMENT", "BIGSERIAL PRIMARY KEY")

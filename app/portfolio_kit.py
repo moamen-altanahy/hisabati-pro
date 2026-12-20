@@ -356,6 +356,27 @@ def init(
     def status_page_route():
         return status_page(app_name, name_ar, status_path)
 
+
+    ALLOWED_ORIGIN = os.environ.get("STATUS_ALLOWED_ORIGIN", "https://moamen-altanahy.github.io")
+
+    @router.get("/status.json")
+    def status_json_flat():
+        """The numbers on their own, for the portfolio page to read at load time.
+
+        Same content as the "ci" block of /api/status, but bare, because that is the shape a
+        status.json has everywhere else in the fleet. Public and non-secret, and readable from
+        the portfolio origin so the browser is allowed to fetch it.
+        """
+        from fastapi.responses import JSONResponse
+
+        data, source = _numbers(status_file)
+        body = dict(data) if isinstance(data, dict) else {"generated": False}
+        body["numbersSource"] = source
+        return JSONResponse(body, headers={
+            "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
+            "Cache-Control": "no-store",
+        })
+
     @router.get(status_path)
     async def status_json():
         health = await health_payload()

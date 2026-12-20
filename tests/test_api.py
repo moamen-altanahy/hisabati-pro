@@ -270,3 +270,11 @@ def test_status_accepts_either_shape_of_the_numbers_file(client):
         kit._NUMBERS_CACHE.update({"at": 0.0, "data": None, "source": "baked"})
     assert body["numbersSource"] == "live", body.get("numbersSource")
     assert body["ci"]["commit"] == "abc1234", body.get("ci")
+
+
+def test_status_json_is_bare_and_readable_from_the_portfolio_origin(client):
+    r = client.get("/status.json", headers={"Origin": "https://moamen-altanahy.github.io"})
+    assert r.status_code == 200, r.status_code
+    body = r.json()
+    assert "tests" in body or body.get("generated") is False, body
+    assert r.headers.get("access-control-allow-origin") == "https://moamen-altanahy.github.io", dict(r.headers)

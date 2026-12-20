@@ -278,3 +278,11 @@ def test_status_json_is_bare_and_readable_from_the_portfolio_origin(client):
     body = r.json()
     assert "tests" in body or body.get("generated") is False, body
     assert r.headers.get("access-control-allow-origin") == "https://moamen-altanahy.github.io", dict(r.headers)
+
+
+def test_the_numbers_are_fetched_from_the_status_branch():
+    from app import portfolio_kit as kit
+
+    url = kit._numbers_url("status.json")
+    assert "/status/status.json" in url, url
+    assert url.startswith("https://raw.githubusercontent.com/"), url

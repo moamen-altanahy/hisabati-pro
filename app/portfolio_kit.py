@@ -199,6 +199,13 @@ _REPO_NAME = os.environ.get("REPO_NAME", "hisabati-pro")
 _NUMBERS_CACHE = {"at": 0.0, "data": None, "source": "baked"}
 
 
+def _numbers_url(status_file: str) -> str:
+    """CI publishes the numbers to a branch no Vercel project watches, so that commit costs no
+    deployment record at all. main would trigger a build and a canceled record on every run."""
+    branch = os.environ.get("NUMBERS_BRANCH", "status")
+    return "https://raw.githubusercontent.com/moamen-altanahy/%s/%s/%s" % (_REPO_NAME, branch, status_file)
+
+
 def _numbers(status_file):
     """CI commits its numbers with [skip ci], so that commit is never deployed. Read them at
     request time instead, and keep the copy baked into this build as the fallback."""
@@ -207,7 +214,7 @@ def _numbers(status_file):
     now = time.time()
     if _NUMBERS_CACHE["data"] is not None and now - _NUMBERS_CACHE["at"] < 60:
         return _NUMBERS_CACHE["data"], _NUMBERS_CACHE["source"]
-    url = "https://raw.githubusercontent.com/moamen-altanahy/%s/main/%s" % (_REPO_NAME, status_file)
+    url = _numbers_url(status_file)
     try:
         with urllib.request.urlopen(url, timeout=2) as fh:
             data = json.loads(fh.read().decode("utf-8"))

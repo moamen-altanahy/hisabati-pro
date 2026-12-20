@@ -37,3 +37,10 @@ def test_a_failed_transaction_leaves_nothing_behind(client):
     assert body.get("probe_created") is True, body
     assert body["rows_after"] == body["rows_before"], "the first insert survived the rollback"
     assert body["rolled_back"] is True
+
+
+def test_the_recording_is_served_by_the_app(client):
+    r = client.get("/demo/video")
+    assert r.status_code == 200, r.status_code
+    assert r.headers["content-type"] == "video/mp4"
+    assert len(r.content) > 100_000, len(r.content)

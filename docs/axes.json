@@ -25,9 +25,9 @@
     "evidence": "https://github.com/moamen-altanahy/hisabati-pro/blob/main/app/db.py"
   },
   "demo_video": {
-    "status": "pending",
-    "kind": "portfolio",
-    "value": "the case study is written; the walkthrough is not published yet",
-    "reason": "no recording is stored in this repository and the portfolio site has not published this project's walkthrough yet"
+    "status": "verified",
+    "kind": "recording",
+    "value": "a short walkthrough recording and a written case study",
+    "url": "/demo/video"
   }
 }

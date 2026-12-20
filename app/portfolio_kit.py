@@ -128,8 +128,9 @@ fetch('__STATUS_URL__').then(function(r){return r.json();}).then(function(payloa
       run, t.total!=null && c.lines!=null));
   var numbersCommit = String(ci.commit||'').slice(0,7);
   var buildCommit = String(((payload||{}).build||{}).commit||'').slice(0,7);
+  var liveNumbers = (s.numbersSource === 'live');
   var commitLine = ci.generated
-      ? ('numbers from commit '+numbersCommit+(buildCommit? (buildCommit===numbersCommit? ' (this build)' : ' · this build is '+buildCommit+', so the numbers predate it by a deploy') : '')+', finished '+String(ci.generatedAt||'').slice(0,19).replace('T',' ')+' UTC')
+      ? ('numbers from commit '+numbersCommit+(liveNumbers? ' · read from the latest run at request time' : (buildCommit? ' · this build is '+buildCommit+', so these are the copy baked into it' : ''))+', finished '+String(ci.generatedAt||'').slice(0,19).replace('T',' ')+' UTC')
       : 'the workflow has not committed its numbers';
   var st = ax.staging || {};
   box.appendChild(section(3,'CI/CD that deploys itself, and a staging environment',
@@ -210,10 +211,16 @@ def _numbers(status_file):
     try:
         with urllib.request.urlopen(url, timeout=2) as fh:
             data = json.loads(fh.read().decode("utf-8"))
+        # status.json is the bare numbers object in some repos and wrapped under "ci" in others:
+        # accept both rather than falling back silently on a shape this code did not expect
+        if isinstance(data, dict) and isinstance(data.get("ci"), dict):
+            data = data["ci"]
         _NUMBERS_CACHE.update({"at": now, "data": data, "source": "live"})
         return data, "live"
     except Exception:  # noqa: BLE001 - offline, private or missing: the baked copy still answers
         data = _read_json(status_file, {"generated": False})
+        if isinstance(data, dict) and isinstance(data.get("ci"), dict):
+            data = data["ci"]
         _NUMBERS_CACHE.update({"at": now, "data": data, "source": "baked"})
         return data, "baked"
 

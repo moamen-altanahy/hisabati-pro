@@ -241,3 +241,32 @@ def test_json_responses_are_gzipped_when_the_client_asks(client):
 def test_status_says_whether_the_numbers_are_live_or_baked(client):
     body = client.get("/api/status").json()
     assert body.get("numbersSource") in ("live", "baked"), body.get("numbersSource")
+
+
+
+def test_status_accepts_either_shape_of_the_numbers_file(client):
+    import json as _json
+    import urllib.request as _u
+
+    from app import portfolio_kit as kit
+
+    class _R:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def read(self):
+            return _json.dumps({"ci": {"generated": True, "commit": "abc1234", "tests": {"total": 5}}}).encode()
+
+    kit._NUMBERS_CACHE.update({"at": 0.0, "data": None, "source": "baked"})
+    original = _u.urlopen
+    _u.urlopen = lambda *a, **k: _R()
+    try:
+        body = client.get("/api/status").json()
+    finally:
+        _u.urlopen = original
+        kit._NUMBERS_CACHE.update({"at": 0.0, "data": None, "source": "baked"})
+    assert body["numbersSource"] == "live", body.get("numbersSource")
+    assert body["ci"]["commit"] == "abc1234", body.get("ci")

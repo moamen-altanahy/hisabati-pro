@@ -34,5 +34,6 @@ def test_a_failed_transaction_leaves_nothing_behind(client):
     assert r.status_code == 200, r.text
     body = r.json()
     assert body["error"], "the second insert has to fail for this to be a rollback"
+    assert body.get("probe_created") is True, body
     assert body["rows_after"] == body["rows_before"], "the first insert survived the rollback"
     assert body["rolled_back"] is True

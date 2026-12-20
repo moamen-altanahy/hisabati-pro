@@ -130,6 +130,13 @@ class _PgConn:
     def executescript(self, script):
         self._conn.cursor().execute(script)
 
+    def commit(self):
+        # the demo rollback case drives a transaction by hand: BEGIN ... commit()/rollback()
+        self._conn.commit()
+
+    def rollback(self):
+        self._conn.rollback()
+
     def close(self):
         self._conn.close()
 

@@ -196,6 +196,15 @@ def install(app: FastAPI, query, audit, app_name: str = "app", name_ar: str = "Ø
             def probe_rows():
                 rows = query("SELECT COUNT(*) AS n FROM demo_rollback_probe")
                 return rows[0]["n"] if rows else 0
+
+            try:
+                probe_created = probe_rows() == 0
+            except Exception as exc:  # noqa: BLE001 - the probe table is the precondition, not the result
+                return {"case": "two inserts in one transaction, the second one invalid",
+                        "error": "the probe table could not be created, so nothing was proven: " + str(exc)[:160],
+                        "probe_created": False, "rows_before": None, "rows_after": None,
+                        "rolled_back": False,
+                        "note": "this case reports failure rather than a green tick it did not earn"}
             before = probe_rows()
             error = None
             try:
@@ -206,8 +215,8 @@ def install(app: FastAPI, query, audit, app_name: str = "app", name_ar: str = "Ø
                 error = str(exc)[:180]
             after = probe_rows()
             return {"case": "two inserts in one transaction, the second one invalid",
-                    "error": error, "rows_before": before, "rows_after": after,
-                    "rolled_back": before == after,
+                    "error": error, "probe_created": probe_created, "rows_before": before, "rows_after": after,
+                    "rolled_back": bool(error) and probe_created and before == after,
                     "note": "the app opened a transaction, wrote the first row, failed on the second, and the database undid the first"}
 
     @router.get("/demo/empty")

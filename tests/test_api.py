@@ -236,3 +236,8 @@ def test_json_responses_are_gzipped_when_the_client_asks(client):
     r = client.get("/api/invoices", headers={"accept-encoding": "gzip"})
     assert r.status_code in (200, 401)
     assert r.headers.get("content-encoding") == "gzip" or len(r.content) < 600
+
+
+def test_status_says_whether_the_numbers_are_live_or_baked(client):
+    body = client.get("/api/status").json()
+    assert body.get("numbersSource") in ("live", "baked"), body.get("numbersSource")

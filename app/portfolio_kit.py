@@ -193,6 +193,31 @@ def status_page(app_name: str, name_ar: str, status_url: str = "/api/status") ->
     return STATUS_PAGE_HTML.replace("__NAME__", app_name).replace("__NAME_AR__", name_ar).replace("__STATUS_URL__", status_url)
 
 
+_REPO_NAME = os.environ.get("REPO_NAME", "hisabati-pro")
+
+_NUMBERS_CACHE = {"at": 0.0, "data": None, "source": "baked"}
+
+
+def _numbers(status_file):
+    """CI commits its numbers with [skip ci], so that commit is never deployed. Read them at
+    request time instead, and keep the copy baked into this build as the fallback."""
+    import urllib.request
+
+    now = time.time()
+    if _NUMBERS_CACHE["data"] is not None and now - _NUMBERS_CACHE["at"] < 60:
+        return _NUMBERS_CACHE["data"], _NUMBERS_CACHE["source"]
+    url = "https://raw.githubusercontent.com/moamen-altanahy/%s/main/%s" % (_REPO_NAME, status_file)
+    try:
+        with urllib.request.urlopen(url, timeout=2) as fh:
+            data = json.loads(fh.read().decode("utf-8"))
+        _NUMBERS_CACHE.update({"at": now, "data": data, "source": "live"})
+        return data, "live"
+    except Exception:  # noqa: BLE001 - offline, private or missing: the baked copy still answers
+        data = _read_json(status_file, {"generated": False})
+        _NUMBERS_CACHE.update({"at": now, "data": data, "source": "baked"})
+        return data, "baked"
+
+
 def init(
     app: FastAPI,
     query=None,
@@ -338,10 +363,11 @@ def init(
                 errors = error_count(query)
             except Exception:  # noqa: BLE001
                 live["dbMs"] = None
-        ci = _read_json(status_file, {"generated": False})
+        ci, numbers_source = _numbers(status_file)
         # the commit this build was made from, so a reader can see when the numbers lag the code
         build_commit = os.environ.get("VERCEL_GIT_COMMIT_SHA") or os.environ.get("GIT_COMMIT") or None
-        return {"app": app_name, "build": {"commit": build_commit}, "ci": ci, "live": live, "errors24h": errors,
+        return {"app": app_name, "build": {"commit": build_commit}, "ci": ci, "numbersSource": numbers_source,
+                "live": live, "errors24h": errors,
                 "axes": _read_json("docs/axes.json", {}),
                 "whatsNew": _read_json(whats_new_file, {}).get("items", [])[:12]}
 

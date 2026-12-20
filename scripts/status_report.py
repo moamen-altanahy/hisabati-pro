@@ -38,6 +38,19 @@ def junit_counts(path: str | None) -> tuple[int, int]:
     return tests - failures, failures
 
 
+def junit_failed_names(path: str | None) -> list[str]:
+    """The names of the tests that failed, so a count is never published without them."""
+    if not path or not Path(path).exists():
+        return []
+    root = ElementTree.parse(path).getroot()
+    names = []
+    for case in root.iter("testcase"):
+        if case.find("failure") is not None or case.find("error") is not None:
+            cls = case.get("classname", "")
+            names.append((cls + "::" + case.get("name", "")) if cls else case.get("name", ""))
+    return names
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--coverage", default="coverage.json")
@@ -51,6 +64,7 @@ def main() -> None:
 
     coverage = read_json(args.coverage).get("totals", {})
     passed, failed = junit_counts(args.junit)
+    failed_names = junit_failed_names(args.junit)
 
     e2e_passed = e2e_failed = 0
     if Path(args.e2e).exists():
@@ -84,6 +98,9 @@ def main() -> None:
             "total": passed + e2e_passed + failed + e2e_failed,
             "passed": passed + e2e_passed,
             "failed": failed + e2e_failed,
+            # a count without the names is half honest: these are the tests that failed
+            "failedNames": failed_names[:20],
+            "failedNamesTotal": len(failed_names),
         },
         "drill": (
             {
@@ -105,6 +122,12 @@ def main() -> None:
         "whatsNew": whats_new,
     }
     Path(args.out).write_text(json.dumps(status, ensure_ascii=False, indent=2), encoding="utf-8")
+    tests_block = status["tests"]
+    if tests_block["passed"] + tests_block["failed"] != tests_block["total"]:
+        raise SystemExit(
+            "status refused: passed %d + failed %d != total %d"
+            % (tests_block["passed"], tests_block["failed"], tests_block["total"])
+        )
     print(f"status written to {args.out}: {status['tests']['total']} tests, coverage {status['coverage']['lines']}%")
 
 

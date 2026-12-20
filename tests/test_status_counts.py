@@ -41,3 +41,29 @@ def test_counts_add_up_when_the_unit_suite_fails(tmp_path):
     status = run(tmp_path, 15, 2, "RESULT: 10 passed, 0 failed")
     t = status["tests"]
     assert t["total"] == t["passed"] + t["failed"] == 25
+
+
+def test_failures_are_counted_and_named(tmp_path):
+    """A project with 3 failures must never publish "33 tests, 33 passing"."""
+    cases = "".join('<testcase classname="tests.test_a" name="t%d"/>' % i for i in range(30))
+    cases += "".join(
+        '<testcase classname="tests.test_a" name="bad%d"><failure message="boom">x</failure></testcase>' % i
+        for i in range(3)
+    )
+    junit = tmp_path / "junit.xml"
+    junit.write_text(
+        '<?xml version="1.0"?><testsuites><testsuite name="pytest" tests="33" failures="3" errors="0">'
+        + cases + "</testsuite></testsuites>"
+    )
+    out = tmp_path / "status.json"
+    subprocess.run(
+        [sys.executable, str(HERE / "scripts" / "status_report.py"), "--junit", str(junit),
+         "--e2e", str(tmp_path / "e2e.log"), "--out", str(out), "--drill", str(tmp_path / "none.json")],
+        check=True, capture_output=True,
+    )
+    tests = json.loads(out.read_text())["tests"]
+    assert tests["total"] == 33, tests
+    assert tests["passed"] == 30, tests
+    assert tests["failed"] == 3, tests
+    assert tests["failedNamesTotal"] == 3, tests
+    assert tests["failedNames"][0].endswith("::bad0"), tests

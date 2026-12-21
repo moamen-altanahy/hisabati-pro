@@ -49,18 +49,19 @@ jobs:
             echo "Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
           } > body.md
 
+      # gh needs to know which repository it is talking to: this job has no checkout, so -R is how
       - name: Open the issue when it is not healthy
         if: steps.probe.outputs.state != 'ok'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -o pipefail
-          existing=$(gh issue list --state open --search "monitor: $APP_URL in:title" --json number --jq '.[0].number // empty')
+          existing=$(gh issue list -R "$GITHUB_REPOSITORY" --state open --search "monitor: $APP_URL in:title" --json number --jq '.[0].number // empty')
           if [ -n "$existing" ]; then
             echo "already open: #$existing"
-            gh issue comment "$existing" --body-file body.md
+            gh issue comment -R "$GITHUB_REPOSITORY" "$existing" --body-file body.md
           else
-            gh issue create --title "monitor: $APP_URL is not healthy" --body-file body.md
+            gh issue create -R "$GITHUB_REPOSITORY" --title "monitor: $APP_URL is not healthy" --body-file body.md
           fi
 
       - name: Close the issue when it has recovered
@@ -69,10 +70,10 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -o pipefail
-          existing=$(gh issue list --state open --search "monitor: $APP_URL in:title" --json number --jq '.[0].number // empty')
+          existing=$(gh issue list -R "$GITHUB_REPOSITORY" --state open --search "monitor: $APP_URL in:title" --json number --jq '.[0].number // empty')
           if [ -n "$existing" ]; then
-            gh issue comment "$existing" --body "Recovered: health 200 and the error count is inside the limit. Closing."
-            gh issue close "$existing"
+            gh issue comment -R "$GITHUB_REPOSITORY" "$existing" --body "Recovered: health 200 and the error count is inside the limit. Closing."
+            gh issue close -R "$GITHUB_REPOSITORY" "$existing"
           else
             echo "healthy, nothing open"
           fi

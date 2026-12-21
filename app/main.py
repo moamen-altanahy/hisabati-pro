@@ -1,5 +1,6 @@
 import hashlib
 import hmac
+import mimetypes
 import os
 from contextlib import contextmanager
 import re
@@ -594,6 +595,9 @@ def index():
     return FileResponse(os.path.join(STATIC, "index.html"))
 
 
+# Python's mimetypes does not know woff2 on every version, and a font served as text/plain is a
+# font the browser refuses. Register it before the static mount so the answer is font/woff2.
+mimetypes.add_type("font/woff2", ".woff2")
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
 # ------------------------------------------------------------------ production kit

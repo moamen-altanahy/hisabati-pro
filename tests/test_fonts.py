@@ -56,3 +56,13 @@ def test_every_font_file_the_stylesheet_names_exists():
         assert path.startswith("/static/fonts/"), path
         local = HERE / path.lstrip("/")
         assert local.exists(), f"{path} is named by the stylesheet but missing from the repo"
+
+
+def test_woff2_is_registered_as_a_font_type():
+    # Python 3.10's mimetypes has no woff2 entry, so the deployed static mount answered text/plain
+    # and the browser refused the font. This holds the registration in place whatever the version.
+    import mimetypes
+
+    import app.main  # noqa: F401 - importing the app registers the type
+
+    assert mimetypes.guess_type("ibm-plex-sans-arabic-400-arabic.woff2")[0] == "font/woff2"

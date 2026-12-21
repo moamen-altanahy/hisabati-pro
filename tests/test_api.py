@@ -286,3 +286,17 @@ def test_the_numbers_are_fetched_from_the_status_branch():
     url = kit._numbers_url("status.json")
     assert "/status/status.json" in url, url
     assert url.startswith("https://raw.githubusercontent.com/"), url
+
+
+def test_health_is_503_when_the_database_cannot_be_reached(client, monkeypatch):
+    """A health check that says ok without opening a connection is worse than no health check."""
+    from app import main as app_main
+
+    def dead(*a, **k):
+        raise RuntimeError("connection refused")
+
+    monkeypatch.setattr(app_main, "_kit_query", dead)
+    r = client.get("/api/health")
+    assert r.status_code == 503, r.status_code
+    body = r.json()
+    assert body.get("status") == "degraded", body

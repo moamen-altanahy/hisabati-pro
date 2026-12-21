@@ -56,6 +56,11 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -o pipefail
+          if [ "$(gh repo view -R "$GITHUB_REPOSITORY" --json hasIssuesEnabled -q .hasIssuesEnabled)" != "true" ]; then
+            echo "issues are disabled on this repository, so this failed run is the alert:"
+            cat body.md
+            exit 1
+          fi
           existing=$(gh issue list -R "$GITHUB_REPOSITORY" --state open --search "monitor: $APP_URL in:title" --json number --jq '.[0].number // empty')
           if [ -n "$existing" ]; then
             echo "already open: #$existing"
@@ -70,6 +75,11 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -o pipefail
+          # a repository with issues turned off is a valid configuration: there is nothing to close
+          if [ "$(gh repo view -R "$GITHUB_REPOSITORY" --json hasIssuesEnabled -q .hasIssuesEnabled)" != "true" ]; then
+            echo "healthy, and issues are disabled on this repository: nothing to close"
+            exit 0
+          fi
           existing=$(gh issue list -R "$GITHUB_REPOSITORY" --state open --search "monitor: $APP_URL in:title" --json number --jq '.[0].number // empty')
           if [ -n "$existing" ]; then
             gh issue comment -R "$GITHUB_REPOSITORY" "$existing" --body "Recovered: health 200 and the error count is inside the limit. Closing."

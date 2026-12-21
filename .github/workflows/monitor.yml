@@ -36,11 +36,23 @@ jobs:
           if [ "$code" != "200" ]; then state=down; fi
           if [ "$count" != "unknown" ] && [ "$count" -gt "$ERROR_LIMIT" ]; then state=errors; fi
           echo "state=$state" >> "$GITHUB_OUTPUT"
+          # which check failed, when, and what it saw: an alert someone can act on at a glance
+          if [ "$state" = "down" ]; then
+            failing="the health check at $HEALTH_PATH answered $code instead of 200"
+          else
+            failing="the error count for the last 24 hours is $count, over the limit of $ERROR_LIMIT"
+          fi
           {
             echo "### $APP_URL"
             echo ""
+            echo "**Failing check:** $failing"
+            echo ""
+            echo "**When:** $(date -u '+%Y-%m-%d %H:%M UTC')"
+            echo ""
             echo "- health: $code ($HEALTH_PATH)"
             echo "- errors in the last 24h: $count (limit $ERROR_LIMIT)"
+            echo ""
+            echo "This issue closes itself when a later run finds the deployment healthy again."
             echo ""
             echo '```json'
             cat health.json 2>/dev/null || true

@@ -111,7 +111,7 @@ jobs:
           # is refused for the workflow token: "refusing to allow a GitHub App to create or update
           # workflow .github/workflows/monitor.yml without workflows permission".
           git checkout --orphan status
-          git rm -r --cached . --quiet || true
+          git rm -r --cached -f . --quiet
           git add -f status.json
           git commit -q -m "chore(status): numbers from run ${{ github.run_id }} [skip ci]"
           git push --force origin status

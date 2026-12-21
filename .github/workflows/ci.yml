@@ -106,7 +106,12 @@ jobs:
           git config user.email "ci-status@users.noreply.github.com"
           # a branch no Vercel project watches: the numbers reach the app without spending a
           # deployment, where committing to main spent one on every run
-          git checkout -B status
+          # the branch carries the numbers and nothing else. Checking it out from main put the whole
+          # tree on it, including the workflows, and a push that creates or updates a workflow file
+          # is refused for the workflow token: "refusing to allow a GitHub App to create or update
+          # workflow .github/workflows/monitor.yml without workflows permission".
+          git checkout --orphan status
+          git rm -r --cached . --quiet || true
           git add -f status.json
-          git diff --staged --quiet || git commit -m "chore(status): numbers from run ${{ github.run_id }} [skip ci]"
+          git commit -q -m "chore(status): numbers from run ${{ github.run_id }} [skip ci]"
           git push --force origin status

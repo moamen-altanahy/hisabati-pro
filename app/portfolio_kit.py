@@ -176,8 +176,6 @@ fetch('__STATUS_URL__').then(function(r){return r.json();}).then(function(payloa
       row(r.ok || r.status===405 || r.type==='opaque', vid.kind==='portfolio' ? 'walkthrough on the portfolio site' : 'recording in this deployment');
     }).catch(function(){ row(false); });
   })();
-      seed.reason || 'empty states, invalid input, permission denied and a large dataset',
-      seed.evidence?{href:seed.evidence,text:seed.evidence}:{text:'pending'}, seed.status==='verified'));
 }).catch(function(){
   document.getElementById('overall').className='badge bad';
   document.getElementById('overall').textContent='status endpoint did not answer';

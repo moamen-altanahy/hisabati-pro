@@ -30,10 +30,23 @@ def test_health_reports_the_real_engine(client):
 
 
 @needs_pg
-def test_a_data_endpoint_answers_from_postgres(client):
-    r = client.get("/status")
-    assert r.status_code == 200, r.status_code
-    assert len(r.content) > 100, len(r.content)
+def test_the_schema_is_created_in_postgres(client):
+    # every data route needs a login, so prove the database itself: the tables this app creates at
+    # startup are in Postgres, not in a SQLite file beside the code
+    from app import db
+
+    # the app creates its schema at startup; TestClient only runs that inside a context manager,
+    # so run the same init here and then prove the tables landed in Postgres
+    db.init()
+    con = db.connect()
+    try:
+        cur = con.execute("SELECT table_name FROM information_schema.tables WHERE table_schema = current_schema()")
+        names = set()
+        for row in cur.fetchall():
+            names.add(row["table_name"] if isinstance(row, dict) else row[0])
+    finally:
+        con.close()
+    assert {"invoices", "parties"} <= names, sorted(names)
 
 
 @needs_pg

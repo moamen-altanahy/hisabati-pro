@@ -50,7 +50,7 @@ jobs:
           DATABASE_URL: postgresql://app:app_pass@127.0.0.1:5432/app_db
         run: |
           set -o pipefail
-          pytest -m integration -q 2>&1 | tee integration.log
+          python -m pytest -m integration -q 2>&1 | tee integration.log
           grep -q "passed" integration.log
       - name: Tests with coverage
         run: |

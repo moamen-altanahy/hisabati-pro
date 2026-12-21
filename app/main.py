@@ -649,6 +649,35 @@ portfolio_kit.init(app, query=_kit_query, execute=_kit_write, app_name="hisabati
 demo.install(app, query=_kit_query, audit=lambda q, **kw: portfolio_kit.audit(_kit_write, **kw), app_name="hisabati-pro", transaction=_kit_transaction)
 
 
+@app.get("/api/demo/sample")
+def demo_sample():
+    """Read-only rows a visitor can count, from the seeded starter account only.
+
+    Item 1 asks for a real database behind a real API. Every other data route needs a login, so this
+    one answers without a token: the count and the five newest invoices of the seed account, which
+    exists only to be looked at. It never writes, and it never touches another account's rows.
+    """
+    con = db.connect()
+    try:
+        try:
+            row = con.execute("SELECT id FROM users WHERE email = ?", ("seed@hisabati.example",)).fetchone()
+        except Exception:  # noqa: BLE001 - a database with no tables yet is not an error here
+            row = None
+        if not row:
+            return {"total": 0, "rows": [], "source": "seeded starter account",
+                    "note": "this deployment has no seeded account"}
+        uid = row["id"]
+        total = con.execute("SELECT COUNT(*) AS n FROM invoices WHERE user_id = ?", (uid,)).fetchone()["n"]
+        rows = con.execute(
+            "SELECT i.id, i.number, i.type, i.date, i.description, i.net_cents, i.vat_cents "
+            "FROM invoices i WHERE i.user_id = ? ORDER BY i.id DESC LIMIT 5",
+            (uid,),
+        ).fetchall()
+        return {"total": int(total), "rows": [dict(r) for r in rows], "source": "seeded starter account"}
+    finally:
+        con.close()
+
+
 @app.get("/api/health")
 def health():
     """Liveness and readiness: 200 when the database answers, 503 when it does not."""

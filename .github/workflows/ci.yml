@@ -45,9 +45,16 @@ jobs:
           pip install -r requirements.txt uvicorn pytest pytest-cov coverage httpx
       - name: Build the database and load the starter data
         run: python -c "from app.db import init; init()"
+      - name: Integration tests against the service Postgres
+        env:
+          DATABASE_URL: postgresql://app:app_pass@127.0.0.1:5432/app_db
+        run: |
+          set -o pipefail
+          pytest -m integration -q 2>&1 | tee integration.log
+          grep -q "passed" integration.log
       - name: Tests with coverage
         run: |
-          coverage run -m pytest -q --junitxml=junit.xml
+          coverage run -m pytest -q -m "not integration" --junitxml=junit.xml
           coverage json -o coverage.json
           coverage report --fail-under=70
       - name: Start the app
@@ -80,7 +87,7 @@ jobs:
           node scripts/backup-restore-drill.mjs | tee drill.log
       - name: Write the status numbers from this run
         run: |
-          python scripts/status_report.py --coverage coverage.json --junit junit.xml --load load-results.json --e2e e2e.log --out status.json
+          python scripts/status_report.py --coverage coverage.json --junit junit.xml --load load-results.json --e2e e2e.log --integration integration.log --out status.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:

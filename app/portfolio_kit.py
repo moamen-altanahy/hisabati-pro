@@ -470,6 +470,9 @@ def record_error(query, message: str, stack: str = "", url: str = "", user_agent
 
 
 def error_count(query) -> int:
+    # create the table if this deployment has never recorded an error, so the answer is 0 and not
+    # "unknown": a monitor cannot tell a healthy zero from a table that was never made
+    ensure_error_table(query)
     try:
         rows = query("SELECT COUNT(*) AS n FROM error_events WHERE ts > now() - interval '24 hours'")
     except Exception:  # noqa: BLE001 - SQLite has no now() - interval

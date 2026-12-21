@@ -145,8 +145,7 @@ def connect():
     if using_postgres():
         import psycopg
         from psycopg.rows import dict_row
-        return _PgConn(psycopg.connect(os.environ["DATABASE_URL"], autocommit=True, row_factory=dict_row,
-                            options="-c search_path=public"))
+        return _PgConn(psycopg.connect(os.environ["DATABASE_URL"], autocommit=True, row_factory=dict_row))
     d = os.path.dirname(DB_PATH)
     if d:
         os.makedirs(d, exist_ok=True)

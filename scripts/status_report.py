@@ -57,6 +57,7 @@ def main() -> None:
     parser.add_argument("--junit", default="junit.xml")
     parser.add_argument("--load", default="load-results.json")
     parser.add_argument("--e2e", default="e2e.log")
+    parser.add_argument("--integration", default="integration.log")
     parser.add_argument("--drill", default="drill.json")
     parser.add_argument("--whats-new", default="docs/whats-new.json")
     parser.add_argument("--out", default="status.json")
@@ -65,6 +66,14 @@ def main() -> None:
     coverage = read_json(args.coverage).get("totals", {})
     passed, failed = junit_counts(args.junit)
     failed_names = junit_failed_names(args.junit)
+
+    integration_passed = 0
+    if Path(args.integration).exists():
+        import re as _re
+
+        match = _re.search(r"(\d+) passed", Path(args.integration).read_text())
+        if match:
+            integration_passed = int(match.group(1))
 
     e2e_passed = e2e_failed = 0
     if Path(args.e2e).exists():
@@ -92,11 +101,11 @@ def main() -> None:
         ),
         "tests": {
             "unit": passed,
-            "integration": 0,
+            "integration": integration_passed,
             "e2e": e2e_passed,
             # total is every test the runners reported, so passed + failed == total always
-            "total": passed + e2e_passed + failed + e2e_failed,
-            "passed": passed + e2e_passed,
+            "total": passed + integration_passed + e2e_passed + failed + e2e_failed,
+            "passed": passed + integration_passed + e2e_passed,
             "failed": failed + e2e_failed,
             # a count without the names is half honest: these are the tests that failed
             "failedNames": failed_names[:20],

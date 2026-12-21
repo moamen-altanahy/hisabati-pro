@@ -81,6 +81,17 @@ the restore drill, and writes `status.json`; `/status` renders it and `/status.j
 **Why.** The page has to describe the run that produced the deployment, with a link to that run.
 **Cost.** CI needs write permission to commit the file back.
 
+## D-006 — search_path stays at the server default
+
+**Chosen:** connect to Postgres without a startup `options` parameter.
+**Rejected:** pinning `search_path=public` through `options="-c search_path=public"`.
+**Why:** the deployed database is Neon through its PgBouncer pooler, which rejects a `search_path`
+startup parameter outright ("unsupported startup parameter in options: search_path"). The pin would
+have turned every health check and every query into a connection error on the live deployment, and a
+session-level `SET` instead would leak onto other clients' pooled connections. The schema is owned by
+the app and there is no second schema to shadow `public`, so the default is the safer setting here.
+Found by running the integration suite against the staging database, not by reading the code.
+
 ## Limits of the free tier
 
 - No staging deployment with its own database.

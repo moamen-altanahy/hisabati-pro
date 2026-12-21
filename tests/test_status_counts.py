@@ -59,7 +59,8 @@ def test_failures_are_counted_and_named(tmp_path):
     out = tmp_path / "status.json"
     subprocess.run(
         [sys.executable, str(HERE / "scripts" / "status_report.py"), "--junit", str(junit),
-         "--e2e", str(tmp_path / "e2e.log"), "--out", str(out), "--drill", str(tmp_path / "none.json")],
+         "--e2e", str(tmp_path / "e2e.log"), "--integration", str(tmp_path / "integration.log"),
+         "--out", str(out), "--drill", str(tmp_path / "none.json")],
         check=True, capture_output=True,
     )
     tests = json.loads(out.read_text())["tests"]

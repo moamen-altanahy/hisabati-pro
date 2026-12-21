@@ -69,3 +69,14 @@ def test_the_status_page_renders_its_sections(client):
     assert out["badge"] and out["badge"] != "checking…", out
     assert out["rendered"] >= 9, out
 
+def test_no_typed_test_count_survives_in_the_page(client):
+    """A number typed into the page is how a badge, the app and a CV end up disagreeing."""
+    import re
+
+    html = client.get("/").text
+    typed = re.findall(r"\d+\s*(?:→|->|to)\s*\d+\s*tests", html)
+    assert not typed, "the page still carries a typed test count: %s" % typed
+    assert "CFG.tests" not in html, "the badge still prints CFG.tests"
+    assert "fetch('/status.json'" in html, "the badge does not read the count from the status endpoint"
+    assert "testcount" in html, "the badge has no element for the measured count"
+

@@ -93,7 +93,7 @@ jobs:
             drill.log
             status.json
       - name: Publish the numbers to the status branch
-        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        if: github.event_name == 'push' && github.ref != 'refs/heads/status'
         run: |
           git config user.name "ci-status"
           git config user.email "ci-status@users.noreply.github.com"

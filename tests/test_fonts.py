@@ -66,3 +66,10 @@ def test_woff2_is_registered_as_a_font_type():
     import app.main  # noqa: F401 - importing the app registers the type
 
     assert mimetypes.guess_type("ibm-plex-sans-arabic-400-arabic.woff2")[0] == "font/woff2"
+
+
+def test_the_badge_looks_the_count_up_inside_its_own_shadow_root(client):
+    # the badge is rendered into a shadow root, where document.getElementById cannot reach it
+    html = client.get("/").text
+    assert "btn.querySelector('#testcount')" in html, "the badge lookup cannot see its own shadow root"
+    assert "document.getElementById('testcount')" not in html, "the badge still looks itself up on document"

@@ -955,7 +955,8 @@ btn.innerHTML = '<span class="dot"></span>v3 &middot; <span id="testcount">tests
 // the footer, the app and the repo ended up disagreeing in the first place
 fetch('/status.json', {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(d){
   var t = d && d.tests && d.tests.total;
-  var el = document.getElementById('testcount');
+  // the badge lives inside this component's shadow root, so document.getElementById cannot see it
+  var el = btn.querySelector('#testcount');
   if (el && typeof t === 'number') el.textContent = t + ' tests';
 }).catch(function(){});
 var wrap = document.createElement('div'); wrap.className='wrap';

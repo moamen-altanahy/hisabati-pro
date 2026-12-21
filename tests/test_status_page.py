@@ -45,3 +45,27 @@ def test_the_status_page_has_the_placeholder_it_replaces(client):
     html = client.get("/status").text
     assert 'id="overall"' in html
     assert "status endpoint did not answer" in html, "nothing sets a failure state on the badge"
+
+def test_the_status_page_renders_its_sections(client):
+    """The script has to do its job, not just parse: badge off the placeholder, nine blocks drawn."""
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node is not installed here; CI runs this")
+
+    import json
+
+    html = client.get("/status").text
+    payload = client.get("/api/status").text
+    work = Path(tempfile.mkdtemp(prefix="status-render-"))
+    page, data = work / "page.html", work / "payload.json"
+    page.write_text(html, encoding="utf-8")
+    data.write_text(payload, encoding="utf-8")
+    harness = Path(__file__).resolve().parent / "status_page_harness.mjs"
+
+    result = subprocess.run([node, str(harness), str(page), str(data)], capture_output=True, text=True)
+    assert result.stdout.strip(), result.stderr[-1500:]
+    out = json.loads(result.stdout.strip().splitlines()[-1])
+    assert out.get("ok"), out
+    assert out["badge"] and out["badge"] != "checking…", out
+    assert out["rendered"] >= 9, out
+

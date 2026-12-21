@@ -68,7 +68,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -o pipefail
-          if [ "$(gh repo view -R "$GITHUB_REPOSITORY" --json hasIssuesEnabled -q .hasIssuesEnabled)" != "true" ]; then
+          if [ "$(gh api "repos/$GITHUB_REPOSITORY" --jq .has_issues)" != "true" ]; then
             echo "issues are disabled on this repository, so this failed run is the alert:"
             cat body.md
             exit 1
@@ -88,7 +88,7 @@ jobs:
         run: |
           set -o pipefail
           # a repository with issues turned off is a valid configuration: there is nothing to close
-          if [ "$(gh repo view -R "$GITHUB_REPOSITORY" --json hasIssuesEnabled -q .hasIssuesEnabled)" != "true" ]; then
+          if [ "$(gh api "repos/$GITHUB_REPOSITORY" --jq .has_issues)" != "true" ]; then
             echo "healthy, and issues are disabled on this repository: nothing to close"
             exit 0
           fi

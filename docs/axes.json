@@ -16,8 +16,8 @@
   },
   "seed_data": {
     "status": "verified",
-    "value": "a starter dataset a new account can load, plus empty-state and invalid-input tests",
-    "evidence": "https://github.com/moamen-altanahy/hisabati-pro/blob/main/app/main.py"
+    "value": "a seed script (scripts/seed.py) fills the starter account with the same labelled dataset a new account can load in one click, and the live deployment answers /api/demo/sample with those rows, no token and no writes",
+    "evidence": "https://hisabati-pro.vercel.app/api/demo/sample"
   },
   "real_data": {
     "status": "verified",

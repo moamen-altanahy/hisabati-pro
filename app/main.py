@@ -682,6 +682,16 @@ def demo_sample():
         con.close()
 
 
+@app.get("/api/sample")
+def sample_alias():
+    """The same answer as /api/demo/sample, at the shorter path a reader guesses first.
+
+    One implementation behind two paths: the guided demo calls the long one, and someone reading the
+    docs and typing /api/sample gets the same rows instead of a 404 that reads as "there is no data".
+    """
+    return demo_sample()
+
+
 @app.get("/api/health")
 def health():
     """Liveness and readiness: 200 when the database answers, 503 when it does not."""

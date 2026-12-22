@@ -82,5 +82,6 @@ of the same workload, not a claim about the live host.
 - The rate limiter counts in process memory, so each serverless instance has its own budget. The README
   records a live check: 75 rapid writes from one session returned 60 × `201` and 15 × `429`.
 - Cold start on the free plan makes the first request after idle time slow.
-- `guest@hisabati.app` on the live site holds starter data, labelled as such in the app; a new account
-  starts empty.
+- `seed@hisabati.example` on the live site holds the starter data, labelled as such in the app; a new
+  account starts empty. `scripts/seed.py` creates that account and loads the same set, and
+  `GET /api/demo/sample` (also `GET /api/sample`) answers with its rows and no token.

@@ -70,3 +70,21 @@ def test_it_never_answers_with_another_accounts_rows():
 
     body = _client().get("/api/demo/sample").json()
     assert all(row.get("number") != "PRIVATE-1" for row in body["rows"]), body["rows"]
+
+
+def test_the_short_path_answers_the_same_rows():
+    """/api/sample is the path a reader guesses first; it must not answer 404 while the data is there."""
+    client = _client()
+    long_path = client.get("/api/demo/sample").json()
+    short_path = client.get("/api/sample").json()
+    assert short_path == long_path, (short_path, long_path)
+
+
+def test_the_seed_script_that_fills_the_account_is_in_the_repository():
+    """The status page claims a seed script; a claim with no script behind it is the thing to avoid."""
+    from pathlib import Path
+
+    script = Path(__file__).resolve().parent.parent / "scripts" / "seed.py"
+    assert script.exists(), "scripts/seed.py is missing"
+    text = script.read_text(encoding="utf-8")
+    assert SEED_EMAIL in text, "the seed script does not create the account the sample endpoint reads"

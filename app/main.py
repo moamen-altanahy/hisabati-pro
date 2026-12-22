@@ -18,6 +18,7 @@ from fastapi.responses import FileResponse, JSONResponse
 
 from . import demo
 from . import portfolio_kit
+from . import perf
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.gzip import GZipMiddleware
@@ -685,7 +686,7 @@ def _kit_transaction():
     finally:
         con.close()
 
-portfolio_kit.init(app, query=_kit_query, execute=_kit_write, app_name="hisabati-pro", name_ar="حساباتي برو", guard_writes=False)
+portfolio_kit.init(app, query=_kit_query, execute=_kit_write, app_name="hisabati-pro", name_ar="حساباتي برو", guard_writes=False, perf=perf.report)
 demo.install(app, query=_kit_query, audit=lambda q, **kw: portfolio_kit.audit(_kit_write, **kw), app_name="hisabati-pro", transaction=_kit_transaction)
 
 
@@ -798,3 +799,5 @@ def _database_host():
 
 
 app.add_middleware(GZipMiddleware, minimum_size=600)
+# times every /api request in this process, so /api/status can publish a p95 the app measured
+app.add_middleware(perf.TimingMiddleware)

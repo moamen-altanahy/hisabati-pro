@@ -6,6 +6,7 @@ from contextlib import contextmanager
 import re
 import secrets
 from datetime import date as _date
+from datetime import datetime, timezone
 
 import time
 from collections import defaultdict, deque
@@ -725,6 +726,30 @@ def sample_alias():
     docs and typing /api/sample gets the same rows instead of a 404 that reads as "there is no data".
     """
     return demo_sample()
+
+
+@app.get("/api/demo/guest-check")
+def guest_check(con=Depends(get_con)):
+    """Runs the read-only guard against the published demo account and reports what a write gets.
+
+    The status page shows this answer, so the claim that the published login cannot change the books
+    is the guard's own output at the moment the page loaded, not a sentence written by hand. It reads
+    the account, runs the same dependency every write route runs, and reports the refusal.
+    """
+    email = sorted(GUEST_EMAILS)[0] if GUEST_EMAILS else ""
+    row = con.execute("SELECT id, email, name FROM users WHERE email = ?", (email,)).fetchone()
+    checked = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    if not row:
+        return {"demo_account": None, "checkedAt": checked,
+                "note": "no demo account exists on this deployment"}
+    try:
+        writable_user(dict(row))
+    except ReadOnlyDemo:
+        return {"demo_account": email, "readOnly": True, "writeStatus": 403, "error": "read_only_demo",
+                "header": "X-Demo-Read-Only: 1", "checkedAt": checked,
+                "note": "the same guard the write routes use, run against the demo account"}
+    return {"demo_account": email, "readOnly": False, "checkedAt": checked,
+            "note": "this account can write: the guard did not refuse it"}
 
 
 @app.get("/api/health")

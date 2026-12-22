@@ -109,3 +109,19 @@ def test_the_guest_cannot_change_what_the_next_visitor_sees():
     guest.delete("/api/invoices/%d" % (before[0]["id"] if before else 1))
     after = _guest().get("/api/invoices").json()
     assert after == before, "the guest's books changed under it"
+
+
+def test_the_guard_reports_itself_on_a_public_endpoint():
+    """The status page shows this answer, so the claim is the guard's output, not a typed sentence."""
+    client = _account(_client(), GUEST_EMAIL, GUEST_PASSWORD)
+    r = client.get("/api/demo/guest-check")
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["demo_account"] == GUEST_EMAIL, body
+    assert body["readOnly"] is True, body
+    assert body["writeStatus"] == 403 and body["error"] == "read_only_demo", body
+    assert body["header"] == "X-Demo-Read-Only: 1", body
+
+
+def test_the_guest_check_needs_no_session():
+    assert _client().get("/api/demo/guest-check").status_code == 200

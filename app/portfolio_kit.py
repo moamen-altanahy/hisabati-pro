@@ -113,7 +113,7 @@ fetch('__STATUS_URL__').then(function(r){return r.json();}).then(function(payloa
   ob.textContent = healthy ? 'All checks passing' : 'Degraded';
   document.getElementById('health').textContent = healthy ? 'health ok' : 'health degraded';
   var db = (live.checks&&live.checks.db)||null;
-  document.getElementById('checked').textContent = 'checked '+(live.checkedAt||'')+(db&&db.ms!=null?' · database '+db.ms+' ms':'')+(live.commit?' · commit '+String(live.commit).slice(0,7):'');
+  document.getElementById('checked').textContent = 'checked '+(live.checkedAt||'')+(db&&db.ms!=null?' · database '+db.ms+' ms':'')+(live.dbFirstMs!=null?' (first connection '+live.dbFirstMs+' ms)':'')+(live.commit?' · commit '+String(live.commit).slice(0,7):'');
   var run = ci.runUrl ? {href:ci.runUrl, text:'the CI run '+ci.runId} : {text:'no CI run has written the numbers yet'};
   var box=document.getElementById('sections'); box.innerHTML='';
   var dbcheck=(live.checks&&live.checks.db)||null;
@@ -138,9 +138,21 @@ fetch('__STATUS_URL__').then(function(r){return r.json();}).then(function(payloa
       commitLine+(st.status==='verified'? ' · '+st.value : ' · '+(st.reason||'staging is not deployed yet')),
       (st.status==='verified' && st.evidence)?{href:st.evidence,text:st.url||st.evidence}:(ci.runUrl?{href:ci.runUrl,text:'open the run'}:{text:'the workflow file in .github/workflows'}), !!ci.generated && st.status==='verified'));
   var sec = ax.security || {};
-  box.appendChild(section(4,'Security: permissions, rate limits, vulnerability protection, audit log', sec.value || 'rate limits, security headers, request ids',
+  var secSection = section(4,'Security: permissions, rate limits, vulnerability protection, audit log', sec.value || 'rate limits, security headers, request ids',
       sec.reason || 'per-route limits, headers on every response, and an audit row for each write',
-      sec.evidence?{href:sec.evidence,text:'the code that enforces it'}:{text:'pending'}, sec.status==='verified'));
+      sec.evidence?{href:sec.evidence,text:'the code that enforces it'}:{text:'pending'}, sec.status==='verified');
+  box.appendChild(secSection);
+  // the claim that the published demo login is read-only, answered by the guard itself when the
+  // page loads, rather than a sentence somebody typed
+  if(sec.check){
+    fetch(sec.check).then(function(r){return r.json();}).then(function(d){
+      if(d && d.readOnly){
+        var val = secSection.querySelector ? secSection.querySelector('.val') : null;
+        if(val) val.textContent = (sec.value || '') + ' Checked at page load: a write from ' + d.demo_account +
+          ' is refused with ' + d.writeStatus + ' ' + d.error + ' and the header ' + d.header + '.';
+      }
+    }).catch(function(){});
+  }
   box.appendChild(section(5,'Performance: indexes, cache, measured response time, load test', (l.p95Ms!=null? 'p95 '+l.p95Ms+' ms':'not measured yet'),
       l.p95Ms!=null ? (l.requests||0)+' requests at concurrency '+(l.concurrency||0)+', '+(l.errors||0)+' errors' : 'the load test has not run yet',
       run, l.p95Ms!=null));
@@ -391,6 +403,13 @@ def init(
         if query is not None:
             t = time.perf_counter()
             try:
+                query("SELECT 1")
+                # the first round trip on a fresh instance includes opening the connection to a
+                # pooled Postgres, which is hundreds of milliseconds and is not query time. Measure
+                # the warm round trip separately and label both, rather than showing the connect as
+                # if it were the database answering slowly.
+                live["dbFirstMs"] = round((time.perf_counter() - t) * 1000, 1)
+                t = time.perf_counter()
                 query("SELECT 1")
                 live["dbMs"] = round((time.perf_counter() - t) * 1000, 1)
                 errors = error_count(query)

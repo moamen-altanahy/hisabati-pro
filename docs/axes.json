@@ -1,8 +1,9 @@
 {
   "security": {
     "status": "verified",
-    "value": "each account sees only its own invoices, payments and expenses (a test signs in as two users and expects a refusal), every invoice, payment and expense write leaves an audit row with the user, the record, the request id and the IP, and login and register are rate limited",
-    "evidence": "https://github.com/moamen-altanahy/hisabati-pro/actions/runs/50333630063"
+    "value": "each account sees only its own invoices, payments and expenses (a test signs in as two users and expects a refusal), every write leaves an audit row with the user, the record, the request id and the IP, login and register are rate limited, and the demo login published on the portfolio homepage is read-only",
+    "evidence": "https://github.com/moamen-altanahy/hisabati-pro/actions/runs/50333630063",
+    "check": "https://hisabati-pro.vercel.app/api/demo/guest-check"
   },
   "monitoring": {
     "status": "verified",

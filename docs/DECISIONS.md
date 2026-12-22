@@ -98,3 +98,49 @@ Found by running the integration suite against the staging database, not by read
 - In-process rate budgets, as in D-005.
 - Cold starts on the free plan.
 - Free Neon Postgres has no managed backup; the restore drill in CI plus a `pg_dump` is the story.
+
+
+## Security
+
+What protects an account, and where a reader can see it working. Everything below is enforced in
+`app/main.py` and `app/hardening.py` and can be checked on the live deployment without an account.
+
+**One account cannot read another's rows.** Every query on invoices, payments, expenses, parties and
+the journal carries `user_id = ?` from the session, not from the request body. `tests/test_security.py`
+signs in as two accounts and expects the second one's read to come back empty or refused.
+
+**The published demo account is read-only.** The portfolio homepage prints
+`guest@hisabati.app` so a reviewer can look at the books without registering. That account could write,
+and a visitor's added invoice (id 15) was then deleted again, on the same data every later visitor
+sees. Writes from it are now refused before they reach the database:
+
+```
+POST https://hisabati-pro.vercel.app/api/invoices      (signed in as the guest)
+403  {"error": "read_only_demo",
+      "message": "حساب العرض المشترك للقراءة فقط …",
+      "message_en": "The shared demo account is read-only, so every visitor sees the same books. …",
+      "hint": "POST /api/register", "request_id": "…"}
+     X-Demo-Read-Only: 1
+```
+
+Reads are untouched: `/api/invoices`, `/api/summary`, `/api/journal`, `/api/trial-balance` and the
+rest answer the guest normally. The refusal is a 403 with a reason and a request id rather than a
+broken page, and the app shows a banner saying the account is read-only with the way out: create an
+account. The account list is the `GUEST_EMAILS` environment variable, so publishing a second demo
+login is a setting, not a code change. `tests/test_read_only_guest.py` holds all of it: the guest can
+read everything, every write route answers 403 `read_only_demo` with a request id, and an ordinary
+account still creates and deletes.
+
+**Rate limits.** Sign-in and registration are limited per IP (`AUTH_LIMIT_PER_MIN`, 10 by default) and
+writes per session (`WRITE_LIMIT_PER_MIN`, 60). Over the budget the answer is `429` with a
+`Retry-After` header, not a slow crawl.
+
+**Headers on every response.** `content-security-policy` (no inline script from anywhere but this
+origin and jsDelivr, `frame-ancestors 'none'`), `strict-transport-security`,
+`x-content-type-options: nosniff`, `x-frame-options: DENY`, `referrer-policy: no-referrer`,
+`permissions-policy` with geolocation, microphone and camera off. `tests/test_security_headers.py`
+checks them.
+
+**Every request has an id, every error carries it.** `X-Request-Id` on the response, and the same id
+inside the error body, so a refusal can be matched to a log line. The audit log records each write
+with the actor, the record, the request id and the IP.

@@ -408,7 +408,7 @@
     </div>
   </section>
 
-  <div id="starter-note" hidden style="position:fixed;bottom:0;left:0;right:0;z-index:50;background:#0b6b4f;color:#fff;text-align:center;padding:6px 10px;font-size:13px">حساب الزائر: البيانات المعروضة بيانات بداية لتوضيح عمل النظام.</div>
+  <div id="starter-note" hidden style="position:fixed;bottom:0;left:0;right:0;z-index:50;background:#0b6b4f;color:#fff;text-align:center;padding:6px 10px;font-size:13px">حساب الزائر للقراءة فقط — كل البيانات معروضة، والإضافة والحذف مقفولة عشان الأرقام تفضل هي هي لكل زائر. اعمل حساب مجاني من «حساب جديد» لتجربة الكتابة. <span lang="en" dir="ltr">(read-only demo account)</span></div>
   <footer>حساباتي برو — FastAPI + PostgreSQL + HTML/CSS/JS.</footer>
 </div>
 
@@ -541,7 +541,7 @@ function api(method, url, body){
     return r.json().catch(function(){ return {}; }).then(function(j){
       if (!r.ok){
         if (r.status === 401 && url !== "/api/login") showAuth();
-        var d = j.detail;
+        var d = j.detail || j.message;
         if (Array.isArray(d)) d = d.map(function(x){ return x.msg; }).join("، ");
         var e = new Error(d || "حصل خطأ"); e.status = r.status; throw e;
       }

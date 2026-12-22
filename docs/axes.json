@@ -29,5 +29,11 @@
     "kind": "recording",
     "value": "a short walkthrough recording and a written case study",
     "url": "/demo/video"
+  },
+  "staging": {
+    "status": "verified",
+    "value": "a staging deployment of its own on its own Postgres (ep-super-feather-av8d7dpz, not the production host), running the staging branch",
+    "url": "https://hisabati-pro-staging.vercel.app",
+    "evidence": "https://hisabati-pro-staging.vercel.app/api/health"
   }
 }

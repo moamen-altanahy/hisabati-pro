@@ -140,6 +140,41 @@ def current_user(request: Request, con=Depends(get_con)):
     return dict(row)
 
 
+# ------------------------------------------------------------------ the shared demo account
+# The credentials published on the portfolio homepage sign a visitor into one shared account. If it
+# were writable, the first visitor to add or delete an invoice would change what every later visitor
+# sees, and the numbers on the case study would stop matching the app. So it reads everything and
+# writes nothing, and the refusal says why in both languages instead of looking like a broken page.
+GUEST_EMAILS = {e.strip().lower() for e in os.environ.get("GUEST_EMAILS", "guest@hisabati.app").split(",") if e.strip()}
+
+
+class ReadOnlyDemo(Exception):
+    """A visitor is signed in to the shared demo account: reading is fine, writing is not."""
+
+
+@app.exception_handler(ReadOnlyDemo)
+async def read_only_demo(request: Request, exc: ReadOnlyDemo):
+    return JSONResponse(
+        {
+            "error": "read_only_demo",
+            "message": "حساب العرض المشترك للقراءة فقط، عشان الأرقام تفضل هي هي لكل زائر. اعمل حساب مجاني لتجربة الإضافة والحذف.",
+            "message_en": ("The shared demo account is read-only, so every visitor sees the same books. "
+                           "Create a free account to try adding and deleting."),
+            "hint": "POST /api/register",
+            "request_id": getattr(request.state, "request_id", None),
+        },
+        status_code=403,
+        headers={"X-Demo-Read-Only": "1"},
+    )
+
+
+def writable_user(user=Depends(current_user)):
+    """The account a write is allowed to change: any account except the shared demo one."""
+    if str(user.get("email", "")).lower() in GUEST_EMAILS:
+        raise ReadOnlyDemo()
+    return user
+
+
 class Register(BaseModel):
     email: str = Field(min_length=5, max_length=120)
     name: str = Field(min_length=1, max_length=80)
@@ -295,7 +330,7 @@ def list_parties(user=Depends(current_user), con=Depends(get_con)):
 
 
 @app.post("/api/parties", status_code=201)
-def create_party(body: PartyIn, user=Depends(current_user), con=Depends(get_con)):
+def create_party(body: PartyIn, user=Depends(writable_user), con=Depends(get_con)):
     if body.kind not in ("customer", "supplier"):
         raise HTTPException(422, "النوع يجب أن يكون customer أو supplier")
     cur = con.execute("INSERT INTO parties(user_id,name,kind,phone) VALUES(?,?,?,?)",
@@ -304,7 +339,7 @@ def create_party(body: PartyIn, user=Depends(current_user), con=Depends(get_con)
 
 
 @app.delete("/api/parties/{party_id}")
-def delete_party(party_id: int, user=Depends(current_user), con=Depends(get_con)):
+def delete_party(party_id: int, user=Depends(writable_user), con=Depends(get_con)):
     if not con.execute("SELECT 1 FROM parties WHERE id=? AND user_id=?", (party_id, user["id"])).fetchone():
         raise HTTPException(404, "الطرف غير موجود")
     if con.execute("SELECT 1 FROM invoices WHERE party_id=? AND user_id=?", (party_id, user["id"])).fetchone():
@@ -364,7 +399,7 @@ def list_invoices(user=Depends(current_user), con=Depends(get_con)):
 
 
 @app.post("/api/invoices", status_code=201)
-def create_invoice(body: InvoiceIn, request: Request, user=Depends(current_user), con=Depends(get_con)):
+def create_invoice(body: InvoiceIn, request: Request, user=Depends(writable_user), con=Depends(get_con)):
     if body.type not in ("sale", "purchase"):
         raise HTTPException(422, "نوع الفاتورة غير صالح")
     net = _money(body.net_amount, "مبلغ الفاتورة")
@@ -378,7 +413,7 @@ def create_invoice(body: InvoiceIn, request: Request, user=Depends(current_user)
 
 
 @app.delete("/api/invoices/{inv_id}")
-def delete_invoice(inv_id: int, user=Depends(current_user), con=Depends(get_con)):
+def delete_invoice(inv_id: int, user=Depends(writable_user), con=Depends(get_con)):
     if not con.execute("SELECT 1 FROM invoices WHERE id=? AND user_id=?", (inv_id, user["id"])).fetchone():
         raise HTTPException(404, "الفاتورة غير موجودة")
     con.execute("BEGIN")
@@ -398,7 +433,7 @@ class PaymentIn(BaseModel):
 
 
 @app.post("/api/invoices/{inv_id}/payments", status_code=201)
-def record_payment(inv_id: int, body: PaymentIn, request: Request, user=Depends(current_user), con=Depends(get_con)):
+def record_payment(inv_id: int, body: PaymentIn, request: Request, user=Depends(writable_user), con=Depends(get_con)):
     rows = _invoice_rows(con, user["id"], inv_id)
     if not rows:
         raise HTTPException(404, "الفاتورة غير موجودة")
@@ -449,7 +484,7 @@ def create_expense_row(con, user_id, date, category, description, amount):
 
 
 @app.post("/api/expenses", status_code=201)
-def create_expense(body: ExpenseIn, request: Request, user=Depends(current_user), con=Depends(get_con)):
+def create_expense(body: ExpenseIn, request: Request, user=Depends(writable_user), con=Depends(get_con)):
     eid = create_expense_row(con, user["id"], _check_date(body.date), body.category.strip(),
                              body.description.strip(), _money(body.amount))
     _audit(con, request, "create", "expense", eid, {"amount_cents": _money(body.amount)}, actor=user["email"])
@@ -457,7 +492,7 @@ def create_expense(body: ExpenseIn, request: Request, user=Depends(current_user)
 
 
 @app.delete("/api/expenses/{exp_id}")
-def delete_expense(exp_id: int, user=Depends(current_user), con=Depends(get_con)):
+def delete_expense(exp_id: int, user=Depends(writable_user), con=Depends(get_con)):
     if not con.execute("SELECT 1 FROM expenses WHERE id=? AND user_id=?", (exp_id, user["id"])).fetchone():
         raise HTTPException(404, "المصروف غير موجود")
     con.execute("BEGIN")
@@ -512,7 +547,7 @@ STARTER_PARTIES = [("شركة الأمل للتجارة", "customer"), ("مؤس�
 
 
 @app.post("/api/starter-data", status_code=201)
-def load_starter(user=Depends(current_user), con=Depends(get_con)):
+def load_starter(user=Depends(writable_user), con=Depends(get_con)):
     """Optional: fills an EMPTY account with a few clearly-labelled starter records ."""
     uid = user["id"]
     if con.execute("SELECT 1 FROM parties WHERE user_id=? LIMIT 1", (uid,)).fetchone():

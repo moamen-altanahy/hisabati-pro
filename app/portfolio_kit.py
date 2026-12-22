@@ -136,7 +136,7 @@ fetch('__STATUS_URL__').then(function(r){return r.json();}).then(function(payloa
   box.appendChild(section(3,'CI/CD that deploys itself, and a staging environment',
       (ci.generated? 'run '+ci.runId+' on '+ci.branch+' deploys on green':'no run yet')+(st.status==='verified'? '; staging is live on its own database':''),
       commitLine+(st.status==='verified'? ' · '+st.value : ' · '+(st.reason||'staging is not deployed yet')),
-      ci.runUrl?{href:ci.runUrl,text:'open the run'}:{text:'the workflow file in .github/workflows'}, !!ci.generated && st.status==='verified'));
+      (st.status==='verified' && st.evidence)?{href:st.evidence,text:st.url||st.evidence}:(ci.runUrl?{href:ci.runUrl,text:'open the run'}:{text:'the workflow file in .github/workflows'}), !!ci.generated && st.status==='verified'));
   var sec = ax.security || {};
   box.appendChild(section(4,'Security: permissions, rate limits, vulnerability protection, audit log', sec.value || 'rate limits, security headers, request ids',
       sec.reason || 'per-route limits, headers on every response, and an audit row for each write',

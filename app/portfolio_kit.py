@@ -160,9 +160,15 @@ fetch('__STATUS_URL__').then(function(r){return r.json();}).then(function(payloa
   var perfWhy = [];
   if(l.p95Ms!=null) perfWhy.push((l.requests||0)+' requests at concurrency '+(l.concurrency||0)+', '+(l.errors||0)+' errors in the CI load test');
   if(!perfWhy.length) perfWhy.push('the load test has not run yet');
+  var perf = s.perf || {}, srv = perf.server || {};
+  var headline = (l.p95Ms!=null) ? ('p95 '+l.p95Ms+' ms over '+(l.requests||0)+' requests in the CI load test')
+                : (srv.p95Ms!=null ? ('p95 '+srv.p95Ms+' ms over '+srv.requests+' requests the server timed itself') : 'not measured yet');
+  var perfWhy = [];
+  if(l.p95Ms!=null) perfWhy.push((l.requests||0)+' requests'+(l.concurrency!=null?' at concurrency '+l.concurrency:'')+', '+(l.errors||0)+' errors, measured by the CI load test');
+  if(srv.p95Ms!=null) perfWhy.push('the app itself measured p50 '+srv.p50Ms+' ms and p95 '+srv.p95Ms+' ms over '+srv.requests+' requests since this instance started');
+  if(!perfWhy.length) perfWhy.push('the load test has not run yet');
   box.appendChild(section(5,'Performance: indexes, cache, measured response time, load test',
-      perfBits.length? perfBits.join(' \u00b7 ') : 'not measured yet',
-      perfWhy.join(' \u00b7 '), run, srv.p95Ms!=null || l.p95Ms!=null));
+      headline, perfWhy.join(' \u00b7 '), run, l.p95Ms!=null || srv.p95Ms!=null));
   var mon = ax.monitoring || {};
   var dr = ci.drill || null;
   var monValue = dr ? ('a restore drill restored '+dr.tablesMatched+' of '+dr.tablesCompared+' tables with identical row counts')

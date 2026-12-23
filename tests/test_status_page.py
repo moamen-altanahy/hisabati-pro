@@ -80,3 +80,30 @@ def test_no_typed_test_count_survives_in_the_page(client):
     assert "fetch('/status.json'" in html, "the badge does not read the count from the status endpoint"
     assert "testcount" in html, "the badge has no element for the measured count"
 
+
+def test_a_p95_from_five_requests_is_not_published_as_the_apps_own(client):
+    """Over a handful of samples one slow hit is the whole p95, so the page withholds it until 30."""
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node is not installed here; CI runs this")
+
+    import json
+
+    payload = json.loads(client.get("/api/status").text)
+    payload["ci"] = dict(payload.get("ci") or {}, load={"p95Ms": 159.8, "requests": 300, "concurrency": 15, "errors": 0})
+    payload["perf"] = {"server": {"requests": 5, "p50Ms": 36.3, "p95Ms": 1942.2, "firstRequestMs": 1918.7,
+                                  "firstRequestPath": "/api/status", "window": 500, "errors": 0,
+                                  "measuredBy": "the app itself, per instance"}}
+    work = Path(tempfile.mkdtemp(prefix="status-small-"))
+    page, data = work / "page.html", work / "payload.json"
+    page.write_text(client.get("/status").text, encoding="utf-8")
+    data.write_text(json.dumps(payload), encoding="utf-8")
+    result = subprocess.run([node, str(Path(__file__).parent / "status_page_harness.mjs"), str(page), str(data)],
+                            capture_output=True, text=True)
+    out = json.loads(result.stdout.strip().splitlines()[-1])
+    assert out["ok"], out
+    section = out["texts"][4]
+    assert "159.8" in section, section
+    assert "p95 1942.2" not in section, section
+    assert "p50 36.3" in section, section
+    assert "once it has answered 30" in section, section

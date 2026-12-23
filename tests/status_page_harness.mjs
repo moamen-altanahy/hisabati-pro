@@ -81,7 +81,16 @@ try {
   const sections = ids.sections || ids['sel:#sections'] || null;
   const rendered = sections ? sections.children.length : 0;
   const badge = String(overall.textContent || '').trim();
-  console.log(JSON.stringify({ ok: true, badge, rendered }));
+  // the text a visitor would read in each section, so a test can assert on what the page says
+  // rather than on what the script contains
+  function walk(node) {
+    if (!node) return '';
+    const own = node._text ? String(node._text) : '';
+    const kids = (node.children || []).map(walk).join(' ');
+    return (own + ' ' + kids).trim();
+  }
+  const texts = sections ? sections.children.map((child) => walk(child).replace(/\s+/g, ' ').trim()) : [];
+  console.log(JSON.stringify({ ok: true, badge, rendered, texts }));
 } catch (error) {
   console.log(JSON.stringify({ ok: false, error: String(error && error.message ? error.message : error) }));
 }

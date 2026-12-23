@@ -155,17 +155,18 @@ fetch('__STATUS_URL__').then(function(r){return r.json();}).then(function(payloa
   }
   var perf = s.perf || {}, srv = perf.server || {};
   var perfBits = [];
-  if(srv.p95Ms!=null) perfBits.push('p95 '+srv.p95Ms+' ms and p50 '+srv.p50Ms+' ms over '+srv.requests+' requests the server timed itself');
+  if(srv.p95Ms!=null) perfBits.push('p95 '+srv.p95Ms+' ms and p50 '+srv.p50Ms+' ms over '+srv.requests+' '+(srv.requests===1?'request':'requests')+' the server timed itself');
   else if(l.p95Ms!=null) perfBits.push('p95 '+l.p95Ms+' ms from the CI load test');
   var perfWhy = [];
   if(l.p95Ms!=null) perfWhy.push((l.requests||0)+' requests at concurrency '+(l.concurrency||0)+', '+(l.errors||0)+' errors in the CI load test');
   if(!perfWhy.length) perfWhy.push('the load test has not run yet');
   var perf = s.perf || {}, srv = perf.server || {};
   var headline = (l.p95Ms!=null) ? ('p95 '+l.p95Ms+' ms over '+(l.requests||0)+' requests in the CI load test')
-                : (srv.p95Ms!=null ? ('p95 '+srv.p95Ms+' ms over '+srv.requests+' requests the server timed itself') : 'not measured yet');
+                : (srv.p95Ms!=null ? ('p95 '+srv.p95Ms+' ms over '+srv.requests+' '+(srv.requests===1?'request':'requests')+' the server timed itself') : 'not measured yet');
   var perfWhy = [];
   if(l.p95Ms!=null) perfWhy.push((l.requests||0)+' requests'+(l.concurrency!=null?' at concurrency '+l.concurrency:'')+', '+(l.errors||0)+' errors, measured by the CI load test');
-  if(srv.p95Ms!=null) perfWhy.push('the app itself measured p50 '+srv.p50Ms+' ms and p95 '+srv.p95Ms+' ms over '+srv.requests+' requests since this instance started');
+  if(srv.p95Ms!=null) perfWhy.push('the app itself measured p50 '+srv.p50Ms+' ms and p95 '+srv.p95Ms+' ms over '+srv.requests+' '+(srv.requests===1?'request':'requests')+' since this instance started'+(srv.firstRequestMs!=null?', not counting the first one ('+srv.firstRequestMs+' ms, which opens the database connection)':''));
+  else if(srv.firstRequestMs!=null) perfWhy.push('the first request on this instance took '+srv.firstRequestMs+' ms and opened the database connection; no second one has been timed yet');
   if(!perfWhy.length) perfWhy.push('the load test has not run yet');
   box.appendChild(section(5,'Performance: indexes, cache, measured response time, load test',
       headline, perfWhy.join(' \u00b7 '), run, l.p95Ms!=null || srv.p95Ms!=null));

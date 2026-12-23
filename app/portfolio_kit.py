@@ -167,7 +167,7 @@ fetch('__STATUS_URL__').then(function(r){return r.json();}).then(function(payloa
   if(l.p95Ms!=null) perfWhy.push((l.requests||0)+' requests'+(l.concurrency!=null?' at concurrency '+l.concurrency:'')+', '+(l.errors||0)+' errors, measured by the CI load test');
   var srvN = srv.requests===1?'request':'requests';
   if(srv.p50Ms!=null && srv.requests>=30) perfWhy.push('the app itself measured p50 '+srv.p50Ms+' ms and p95 '+srv.p95Ms+' ms over '+srv.requests+' '+srvN+' since this instance started'+(srv.firstRequestMs!=null?', not counting the first one ('+srv.firstRequestMs+' ms, which opens the database connection)':''));
-  else if(srv.p50Ms!=null) perfWhy.push('this instance has answered '+srv.requests+' '+srvN+' since it started: p50 '+srv.p50Ms+' ms, and its p95 is published once it has answered 30, because over a handful of requests one slow hit would be the whole p95'+(srv.firstRequestMs!=null?'; the first one took '+srv.firstRequestMs+' ms and opened the database connection':''));
+  else if(srv.requests>0) perfWhy.push('this instance has answered '+srv.requests+' '+srvN+' since it started; its own p50 and p95 appear once it has answered 30, because a handful of hits on a fresh instance are mostly connection setup'+(srv.firstRequestMs!=null?'; the first one took '+srv.firstRequestMs+' ms and opened the database connection':''));
   else if(srv.firstRequestMs!=null) perfWhy.push('the first request on this instance took '+srv.firstRequestMs+' ms and opened the database connection; no second one has been timed yet');
   if(!perfWhy.length) perfWhy.push('the load test has not run yet');
   box.appendChild(section(5,'Performance: indexes, cache, measured response time, load test',

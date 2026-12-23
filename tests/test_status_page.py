@@ -105,5 +105,6 @@ def test_a_p95_from_five_requests_is_not_published_as_the_apps_own(client):
     section = out["texts"][4]
     assert "159.8" in section, section
     assert "p95 1942.2" not in section, section
-    assert "p50 36.3" in section, section
+    assert "p50 36.3" not in section, "a percentile from five requests is not published: " + section
+    assert "answered 5 requests" in section, section
     assert "once it has answered 30" in section, section

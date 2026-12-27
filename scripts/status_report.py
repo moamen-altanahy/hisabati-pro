@@ -57,6 +57,7 @@ def main() -> None:
     parser.add_argument("--junit", default="junit.xml")
     parser.add_argument("--load", default="load-results.json")
     parser.add_argument("--e2e", default="e2e.log")
+    parser.add_argument("--browser", default="browser.log")
     parser.add_argument("--integration", default="integration.log")
     parser.add_argument("--drill", default="drill.json")
     parser.add_argument("--whats-new", default="docs/whats-new.json")
@@ -83,6 +84,19 @@ def main() -> None:
         if match:
             e2e_passed, e2e_failed = int(match.group(1)), int(match.group(2))
 
+    # The browser suite prints pytest's own summary: "5 passed in 2s" (or "4 passed, 1 failed").
+    browser_passed = browser_failed = 0
+    if Path(args.browser).exists():
+        import re as _re_browser
+
+        text = Path(args.browser).read_text()
+        match = _re_browser.search(r"(\d+) passed", text)
+        if match:
+            browser_passed = int(match.group(1))
+        failed_match = _re_browser.search(r"(\d+) failed", text)
+        if failed_match:
+            browser_failed = int(failed_match.group(1))
+
     drill = read_json(args.drill)
     load = read_json(args.load)
     whats_new = read_json(args.whats_new).get("items", [])
@@ -103,10 +117,11 @@ def main() -> None:
             "unit": passed,
             "integration": integration_passed,
             "e2e": e2e_passed,
+            "browser": browser_passed,
             # total is every test the runners reported, so passed + failed == total always
-            "total": passed + integration_passed + e2e_passed + failed + e2e_failed,
-            "passed": passed + integration_passed + e2e_passed,
-            "failed": failed + e2e_failed,
+            "total": passed + integration_passed + e2e_passed + browser_passed + failed + e2e_failed + browser_failed,
+            "passed": passed + integration_passed + e2e_passed + browser_passed,
+            "failed": failed + e2e_failed + browser_failed,
             # a count without the names is half honest: these are the tests that failed
             "failedNames": failed_names[:20],
             "failedNamesTotal": len(failed_names),

@@ -74,11 +74,17 @@ def _party(con, user_id, name):
     return cur.lastrowid
 
 
-def map_lines(move_lines):
-    """Odoo move lines -> hisabati journal lines [(code, debit, credit)], or a loud error."""
+def map_lines(move_lines, account_types=None):
+    """Odoo move lines -> hisabati journal lines [(code, debit, credit)], or a loud error.
+
+    account_types maps an Odoo account id to its account_type. It is passed in because a
+    many2one field only carries the id and the display name, never the type.
+    """
+    account_types = account_types or {}
     lines = []
     for line in move_lines:
-        account_type = (line.get("account_id") or [None, None])[1]
+        account_id = (line.get("account_id") or [None, None])[0]
+        account_type = account_types.get(account_id)
         code = ACCOUNT_TYPE_MAP.get(account_type)
         if code is None:
             raise SyncError(
@@ -115,6 +121,10 @@ def sync_invoices(con, user_id, client, since=None, force=False):
     """Upsert posted Odoo invoices into hisabati. Returns a small report dict."""
     _ensure_links_table(con)
     report = {"seen": 0, "created": 0, "skipped": 0, "errors": []}
+    account_types = {
+        row["id"]: row["account_type"]
+        for row in client.search_read("account.account", [], ["account_type"])
+    }
     for move in fetch_posted_invoices(client, since=since):
         report["seen"] += 1
         external_id = f"account.move:{move['id']}"
@@ -138,7 +148,7 @@ def sync_invoices(con, user_id, client, since=None, force=False):
             )
             inv_id = cur.lastrowid
             # the journal entry comes from Odoo's own move lines, not from a recomputation here
-            lines = map_lines(move["lines"])
+            lines = map_lines(move["lines"], account_types)
             acc.post(con, user_id, inv_date, "فاتورة " + number, "odoo_move", move["id"], lines)
             _link(con, external_id, "invoice", inv_id)
             report["created"] += 1

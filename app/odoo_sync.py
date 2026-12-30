@@ -109,11 +109,17 @@ def fetch_posted_invoices(client, since=None):
         order="invoice_date, id",
     )
     for move in moves:
-        move["lines"] = client.search_read(
-            "account.move.line",
-            [("move_id", "=", move["id"]), ("display_type", "=", False)],
-            ["account_id", "balance", "debit", "credit", "name", "quantity", "price_unit"],
-        )
+        # every line of the move; the decorative ones (section titles, notes, payment terms)
+        # are dropped here rather than in the domain, because filtering on display_type in the
+        # domain silently returned nothing and left entries with no lines at all
+        move["lines"] = [
+            line for line in client.search_read(
+                "account.move.line",
+                [("move_id", "=", move["id"])],
+                ["account_id", "balance", "debit", "credit", "name", "display_type"],
+            )
+            if line.get("display_type") in (False, None)
+        ]
     return moves
 
 
@@ -147,9 +153,17 @@ def sync_invoices(con, user_id, client, since=None, force=False):
                 (user_id, number, party_id, inv_date, (move.get("ref") or "")[:200], net, vat),
             )
             inv_id = cur.lastrowid
-            # the journal entry comes from Odoo's own move lines, not from a recomputation here
-            lines = map_lines(move["lines"], account_types)
-            acc.post(con, user_id, inv_date, "فاتورة " + number, "odoo_move", move["id"], lines)
+            try:
+                # the journal entry comes from Odoo's own move lines, not a recomputation here
+                lines = map_lines(move["lines"], account_types)
+                if not lines:
+                    raise SyncError("Odoo returned no usable lines for this invoice")
+                acc.post(con, user_id, inv_date, "فاتورة " + number, "odoo_move", move["id"], lines)
+            except Exception:
+                # leave nothing half-imported: without this, a failed entry leaves an invoice
+                # behind and the next run imports the same invoice a second time
+                con.execute("DELETE FROM invoices WHERE id = ?", (inv_id,))
+                raise
             _link(con, external_id, "invoice", inv_id)
             report["created"] += 1
         except (SyncError, OdooError, ValueError) as exc:

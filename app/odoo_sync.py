@@ -118,7 +118,9 @@ def fetch_posted_invoices(client, since=None):
                 [("move_id", "=", move["id"])],
                 ["account_id", "balance", "debit", "credit", "name", "display_type"],
             )
-            if line.get("display_type") in (False, None)
+            # Odoo 18 tags product lines display_type='product' and tax lines 'tax', so only
+            # the decorative types are dropped; keeping just False/None dropped every line
+            if line.get("display_type") not in ("line_section", "line_note", "payment_term")
         ]
     return moves
 

@@ -795,6 +795,7 @@
   }
   var q = new URLSearchParams(location.search).get("lang");
   var LANG = (q || cookie("hisabati_lang") || "en").toLowerCase();
+  window.__numLocale = LANG === "ar" ? "ar-EG" : "en-US";
   if (LANG !== "ar") LANG = "en";
   if (q) document.cookie = "hisabati_lang=" + LANG + ";path=/;max-age=31536000;samesite=lax";
   window.HISABATI_LANG = LANG;
@@ -903,8 +904,10 @@ function fail(e){ toast(e.message || "حصل خطأ"); }
 
 /* ------------- helpers ------------- */
 function pounds(c){ return c / 100; }
-function fmt(c){ return (c/100).toLocaleString("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2}); }
-function fmt0(c){ return Math.round(c/100).toLocaleString("en-US"); }
+/* Digits follow the language: English reads Western digits, Arabic reads Arabic-Indic ones. */
+function numLocale(){ return window.__numLocale || "en-US"; }
+function fmt(c){ return (c/100).toLocaleString(numLocale(), {minimumFractionDigits: 2, maximumFractionDigits: 2}); }
+function fmt0(c){ return Math.round(c/100).toLocaleString(numLocale()); }
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
 function todayStr(){ var d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
 var toastTimer = null;

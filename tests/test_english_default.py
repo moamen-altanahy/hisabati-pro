@@ -7,6 +7,8 @@ right with no Arabic left behind, and Arabic right to left with the Arabic text 
 import os
 import re
 
+ARABIC_DIGITS = re.compile(r"[\u0660-\u0669]")
+
 import pytest
 
 BASE = os.environ.get("BASE_URL", "http://127.0.0.1:3000").rstrip("/")
@@ -110,3 +112,25 @@ def test_the_served_page_declares_english_and_keeps_the_arabic_switch():
     # The dictionary is the only place Arabic UI text is translated, whole phrases at a time.
     assert '"لوحة التحكم": "Dashboard"' in text
     assert "trFlat" in text
+
+
+def test_the_english_screen_counts_in_western_digits(browser_page):
+    browser_page.goto("/?lang=en", wait_until="domcontentloaded")
+    browser_page.wait_for_timeout(1500)
+    assert browser_page.evaluate("() => typeof fmt") == "function", "the money helper is on the page"
+    assert browser_page.evaluate("() => fmt(123450)") == "1,234.50"
+
+
+def test_the_arabic_screen_counts_in_arabic_digits(browser_page):
+    browser_page.goto("/?lang=ar", wait_until="domcontentloaded")
+    browser_page.wait_for_timeout(1500)
+    formatted = browser_page.evaluate("() => fmt(123450)")
+    assert ARABIC_DIGITS.search(formatted), f"Arabic mode still counts in Western digits: {formatted}"
+
+
+def test_the_money_helper_reads_the_language_rather_than_a_fixed_locale():
+    from pathlib import Path
+
+    text = (Path(__file__).resolve().parents[1] / "static" / "index.html").read_text(encoding="utf-8")
+    assert "window.__numLocale = LANG" in text
+    assert "toLocaleString(numLocale()" in text

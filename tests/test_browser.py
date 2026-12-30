@@ -10,7 +10,8 @@ import os
 import pytest
 
 BASE = os.environ.get("BASE_URL", "http://127.0.0.1:3000").rstrip("/")
-HEADING = "حساباتي"
+HEADING_EN = "Hisabati"
+HEADING_AR = "حساباتي"
 
 pytestmark = pytest.mark.browser
 
@@ -37,7 +38,14 @@ def test_the_page_renders_its_heading(page):
     assert response is not None and response.status == 200
     # The app panel is hidden until someone signs in, so the heading is in the DOM but not visible.
     page.wait_for_selector("h1", state="attached", timeout=20000)
-    assert HEADING in page.locator("h1").first.text_content()
+    # The page opens in English; the Arabic heading is still there behind the switch.
+    assert HEADING_EN in page.locator("h1").first.text_content()
+
+
+def test_the_arabic_heading_is_still_there_behind_the_switch(page):
+    page.goto("/?lang=ar", wait_until="domcontentloaded")
+    page.wait_for_selector("h1", state="attached", timeout=20000)
+    assert HEADING_AR in page.locator("h1").first.text_content()
 
 
 def test_the_signed_out_page_is_a_login_gate(page):

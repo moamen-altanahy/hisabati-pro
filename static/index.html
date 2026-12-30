@@ -774,6 +774,7 @@
 "الإيرادات": "Revenue",
 "النسخة تبدأ ببيانات شركة مصرية افتراضية عشان تشوف النظام شغال فوراً.": "This copy starts with a fictional Egyptian company so you can see the system working at once."
 };
+  var DEMO_AR = {"Al Amal Trading (starter)": "شركة الأمل للتجارة (بداية)", "Al Noor Distribution (starter)": "مؤسسة النور للتوزيع (بداية)", "United Supplies (starter)": "المتحدة للتوريدات (بداية)", "Modern Materials Co. (starter)": "شركة الخامات الحديثة (بداية)", "Kitchen equipment, bulk order (starter)": "أجهزة مطبخ — طلب جملة (بداية)", "Housewares (starter)": "أدوات منزلية (بداية)", "Goods, November batch (starter)": "بضاعة — دفعة نوفمبر (بداية)", "Packaging materials (starter)": "خامات تغليف (بداية)", "Warehouse and office rent (starter)": "إيجار المخزن والمكتب (بداية)", "Salaries (starter)": "رواتب (بداية)"};
   var AR_TITLE = "حساباتي برو — نظام محاسبة بقاعدة بيانات";
   var EN_TITLE = "Hisabati Pro — accounting on a database";
   var KEYS = Object.keys(EN).sort(function(a,b){ return b.length - a.length; });
@@ -831,7 +832,19 @@
     busy = true;
     try { translateDom(); } finally { setTimeout(function(){ busy = false; }, 0); }
   }
-  function later(){ if (timer) clearTimeout(timer); timer = setTimeout(run, 20); }
+  /* The starter records are English in the database, so the Arabic switch puts their names back. */
+  function demoAr(){
+    if (LANG !== "ar" || !document.body) return;
+    var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), n;
+    while ((n = w.nextNode())){
+      var t = n.nodeValue;
+      if (t && DEMO_AR[t.trim()] !== undefined) n.nodeValue = DEMO_AR[t.trim()];
+    }
+  }
+  function later(){
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(function(){ if (LANG === "ar") demoAr(); else run(); }, 20);
+  }
 
   function paint(){
     document.documentElement.lang = LANG;
@@ -856,7 +869,7 @@
       var b = document.getElementById(id);
       if (b) b.addEventListener("click", function(){ window.hisabatiSetLang(LANG === "ar" ? "en" : "ar"); });
     });
-    run();
+    if (LANG === "ar") demoAr(); else run();
     if (window.MutationObserver){
       new MutationObserver(later).observe(document.body, {childList:true, subtree:true, characterData:true, attributes:true,
         attributeFilter:["placeholder","title","aria-label","alt","data-lbl"]});

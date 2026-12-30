@@ -544,8 +544,11 @@ def summary(user=Depends(current_user), con=Depends(get_con)):
 
 
 # ------------------------------------------------------------------ starter data
-STARTER_PARTIES = [("شركة الأمل للتجارة", "customer"), ("مؤسسة النور للتوزيع", "customer"),
-                  ("المتحدة للتوريدات", "supplier"), ("شركة الخامات الحديثة", "supplier")]
+# The starter records read English, like the rest of the demo: a visitor who opens the guest
+# account in English sees no Arabic anywhere. The page translates these names back to Arabic
+# when the Arabic switch is on.
+STARTER_PARTIES = [("Al Amal Trading", "customer"), ("Al Noor Distribution", "customer"),
+                  ("United Supplies", "supplier"), ("Modern Materials Co.", "supplier")]
 
 
 @app.post("/api/starter-data", status_code=201)
@@ -556,14 +559,14 @@ def load_starter(user=Depends(writable_user), con=Depends(get_con)):
         raise HTTPException(409, "الحساب فيه بيانات بالفعل، بيانات البداية تُحمَّل في حساب فارغ فقط")
     ids = []
     for name, kind in STARTER_PARTIES:
-        ids.append(con.execute("INSERT INTO parties(user_id,name,kind,phone) VALUES(?,?,?,'')", (uid, name + " (بداية)", kind)).lastrowid)
+        ids.append(con.execute("INSERT INTO parties(user_id,name,kind,phone) VALUES(?,?,?,'')", (uid, name + " (starter)", kind)).lastrowid)
     c = acc.to_cents
-    create_invoice_row(con, uid, "sale", ids[0], "2026-11-02", "أجهزة مطبخ — طلب جملة (بداية)", c(120000), c(136800))
-    create_invoice_row(con, uid, "sale", ids[1], "2026-11-06", "أدوات منزلية (بداية)", c(64500), c(73530))
-    create_invoice_row(con, uid, "purchase", ids[2], "2026-11-04", "بضاعة — دفعة نوفمبر (بداية)", c(62000), c(70680))
-    create_invoice_row(con, uid, "purchase", ids[3], "2026-11-13", "خامات تغليف (بداية)", c(24400), c(27816))
-    create_expense_row(con, uid, "2026-11-01", "إيجار", "إيجار المخزن والمكتب (بداية)", c(15000))
-    create_expense_row(con, uid, "2026-11-05", "رواتب وأجور", "رواتب (بداية)", c(38000))
+    create_invoice_row(con, uid, "sale", ids[0], "2026-11-02", "Kitchen equipment, bulk order (starter)", c(120000), c(136800))
+    create_invoice_row(con, uid, "sale", ids[1], "2026-11-06", "Housewares (starter)", c(64500), c(73530))
+    create_invoice_row(con, uid, "purchase", ids[2], "2026-11-04", "Goods, November batch (starter)", c(62000), c(70680))
+    create_invoice_row(con, uid, "purchase", ids[3], "2026-11-13", "Packaging materials (starter)", c(24400), c(27816))
+    create_expense_row(con, uid, "2026-11-01", "إيجار", "Warehouse and office rent (starter)", c(15000))
+    create_expense_row(con, uid, "2026-11-05", "رواتب وأجور", "Salaries (starter)", c(38000))
     return {"ok": True}
 
 

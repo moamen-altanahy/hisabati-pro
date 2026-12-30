@@ -14,9 +14,10 @@ from collections import defaultdict, deque
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.openapi.utils import get_openapi
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 
 from . import demo
+from . import visitor
 from . import portfolio_kit
 from . import perf
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -551,12 +552,8 @@ STARTER_PARTIES = [("Al Amal Trading", "customer"), ("Al Noor Distribution", "cu
                   ("United Supplies", "supplier"), ("Modern Materials Co.", "supplier")]
 
 
-@app.post("/api/starter-data", status_code=201)
-def load_starter(user=Depends(writable_user), con=Depends(get_con)):
-    """Optional: fills an EMPTY account with a few clearly-labelled starter records ."""
-    uid = user["id"]
-    if con.execute("SELECT 1 FROM parties WHERE user_id=? LIMIT 1", (uid,)).fetchone():
-        raise HTTPException(409, "الحساب فيه بيانات بالفعل، بيانات البداية تُحمَّل في حساب فارغ فقط")
+def seed_starter(con, uid: int) -> None:
+    """The starter records for one account: used by the optional route and by a visitor's books."""
     ids = []
     for name, kind in STARTER_PARTIES:
         ids.append(con.execute("INSERT INTO parties(user_id,name,kind,phone) VALUES(?,?,?,'')", (uid, name + " (starter)", kind)).lastrowid)
@@ -567,6 +564,15 @@ def load_starter(user=Depends(writable_user), con=Depends(get_con)):
     create_invoice_row(con, uid, "purchase", ids[3], "2026-11-13", "Packaging materials (starter)", c(24400), c(27816))
     create_expense_row(con, uid, "2026-11-01", "إيجار", "Warehouse and office rent (starter)", c(15000))
     create_expense_row(con, uid, "2026-11-05", "رواتب وأجور", "Salaries (starter)", c(38000))
+
+
+@app.post("/api/starter-data", status_code=201)
+def load_starter(user=Depends(writable_user), con=Depends(get_con)):
+    """Optional: fills an EMPTY account with a few clearly-labelled starter records ."""
+    uid = user["id"]
+    if con.execute("SELECT 1 FROM parties WHERE user_id=? LIMIT 1", (uid,)).fetchone():
+        raise HTTPException(409, "الحساب فيه بيانات بالفعل، بيانات البداية تُحمَّل في حساب فارغ فقط")
+    seed_starter(con, uid)
     return {"ok": True}
 
 
@@ -630,6 +636,50 @@ app.openapi = custom_openapi
 
 
 # ------------------------------------------------------------------ static UI
+# ------------------------------------------------------------------ a visitor's own books
+@app.get("/demo", include_in_schema=False)
+def visitor_start(request: Request, response: Response, con=Depends(get_con)):
+    """One click from the portfolio: a real account, seeded, belonging to this visitor alone."""
+    try:
+        visitor.sweep(con)
+    except Exception:
+        pass
+    uid = visitor.create(con, hash_pw, seed_starter)
+    con.commit()
+    # The cookie has to go on the response that is returned, not the injected one.
+    redirect = RedirectResponse("/", status_code=303)
+    _start_session(con, redirect, uid)
+    return redirect
+
+
+@app.post("/demo/restart", include_in_schema=False)
+def visitor_restart(user=Depends(current_user), con=Depends(get_con)):
+    if not visitor.is_visitor(user.get("email")):
+        raise HTTPException(403, "not a visitor account")
+    visitor.clear(con, user["id"])
+    seed_starter(con, user["id"])
+    con.commit()
+    return RedirectResponse("/", status_code=303)
+
+
+@app.get("/demo/leave", include_in_schema=False)
+def visitor_leave(request: Request, response: Response, con=Depends(get_con)):
+    token = request.cookies.get(COOKIE)
+    user = None
+    try:
+        user = current_user(request, con)
+    except Exception:
+        user = None
+    if user and visitor.is_visitor(user.get("email")):
+        visitor.remove(con, user["id"])
+        con.commit()
+    elif token:
+        con.execute("DELETE FROM sessions WHERE token = ?", (token,))
+        con.commit()
+    response.delete_cookie(COOKIE)
+    return RedirectResponse("/", status_code=303)
+
+
 @app.get("/")
 def index():
     return FileResponse(os.path.join(STATIC, "index.html"))

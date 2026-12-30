@@ -25,10 +25,12 @@ def con(tmp_path, monkeypatch):
 
     db.init()
     connection = db.connect()
+    email = "odoo-" + uuid.uuid4().hex[:8] + "@test.local"
     connection.execute(
-        "INSERT INTO users(email, name, pw_hash, salt) VALUES('odoo@test.local','Odoo Sync Test','x','y')"
+        "INSERT INTO users(email, name, pw_hash, salt) VALUES(?,'Odoo Sync Test','x','y')", (email,)
     )
-    yield connection
+    user_id = connection.execute("SELECT id FROM users WHERE email=?", (email,)).fetchone()["id"]
+    yield connection, user_id
     connection.close()
 
 
@@ -61,18 +63,18 @@ def odoo_invoice(client):
     client.unlink("res.partner", [partner_id])
 
 
-def _user_id(con):
-    return con.execute("SELECT id FROM users WHERE email='odoo@test.local'").fetchone()["id"]
+
 
 
 def test_sync_imports_the_invoice_and_its_journal_entry(con, client, odoo_invoice):
     from app import odoo_sync
 
-    report = odoo_sync.sync_invoices(con, _user_id(con), client)
+    connection, user_id = con
+    report = odoo_sync.sync_invoices(connection, user_id, client)
     assert report["errors"] == []
     assert report["created"] >= 1
 
-    invoice = con.execute(
+    invoice = connection.execute(
         "SELECT * FROM invoices WHERE number = ?", (odoo_invoice["name"],)
     ).fetchone()
     assert invoice is not None
@@ -80,11 +82,11 @@ def test_sync_imports_the_invoice_and_its_journal_entry(con, client, odoo_invoic
     assert invoice["net_cents"] == round(odoo_invoice["amount_untaxed"] * 100)
     assert invoice["vat_cents"] == round(odoo_invoice["amount_tax"] * 100)
 
-    entry = con.execute(
+    entry = connection.execute(
         "SELECT * FROM journal_entries WHERE ref_type='odoo_move' AND ref_id=?", (odoo_invoice["id"],)
     ).fetchone()
     assert entry is not None, "the journal entry must come from the Odoo move"
-    lines = con.execute("SELECT * FROM journal_lines WHERE entry_id=?", (entry["id"],)).fetchall()
+    lines = connection.execute("SELECT * FROM journal_lines WHERE entry_id=?", (entry["id"],)).fetchall()
     assert len(lines) >= 2
     debit = sum(l["debit_cents"] for l in lines)
     credit = sum(l["credit_cents"] for l in lines)
@@ -94,12 +96,13 @@ def test_sync_imports_the_invoice_and_its_journal_entry(con, client, odoo_invoic
 def test_second_run_does_not_duplicate(con, client, odoo_invoice):
     from app import odoo_sync
 
-    first = odoo_sync.sync_invoices(con, _user_id(con), client)
+    connection, user_id = con
+    first = odoo_sync.sync_invoices(connection, user_id, client)
     assert first["created"] >= 1
-    second = odoo_sync.sync_invoices(con, _user_id(con), client)
+    second = odoo_sync.sync_invoices(connection, user_id, client)
     assert second["created"] == 0
     assert second["skipped"] >= 1
-    count = con.execute(
+    count = connection.execute(
         "SELECT COUNT(*) AS n FROM invoices WHERE number = ?", (odoo_invoice["name"],)
     ).fetchone()["n"]
     assert count == 1

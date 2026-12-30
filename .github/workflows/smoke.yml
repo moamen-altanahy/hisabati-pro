@@ -1,0 +1,27 @@
+# A deploy is good when the deployed host answers, not when the build is green.
+#
+# Vercel tells GitHub when a deployment succeeds; this runs on that event and on demand. It exists
+# because a schema change shipped before its migration once: the build was green, and the live app
+# answered 503 for hours.
+name: Smoke the deployed host
+on:
+  deployment_status:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    if: github.event_name == 'workflow_dispatch' || github.event.deployment_status.state == 'success'
+    runs-on: ubuntu-latest
+    env:
+      BASE_URL: ${{ vars.PRODUCTION_URL || 'https://hisabati-pro.vercel.app' }}
+      HEALTH_PATH: /api/health
+      DATA_PATH: ''
+      DATA_EXPECT: ''
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Health route and one data route on the deployed host
+        run: node scripts/smoke.mjs

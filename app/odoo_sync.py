@@ -93,8 +93,14 @@ def map_lines(move_lines, account_types=None):
             )
         balance = round(float(line.get("balance") or 0.0) * 100)
         lines.append((code, max(balance, 0), max(-balance, 0)))
-    if sum(l[1] for l in lines) != sum(l[2] for l in lines):
-        raise SyncError("Odoo move lines do not balance after conversion to piastres")
+    debits = sum(l[1] for l in lines)
+    credits = sum(l[2] for l in lines)
+    if debits != credits:
+        raise SyncError(
+            f"Odoo move lines do not balance after conversion to piastres: "
+            f"debit {debits} vs credit {credits} over {len(lines)} lines "
+            f"({', '.join(f'{c}:{d}/{cr}' for c, d, cr in lines)})"
+        )
     return lines
 
 
@@ -120,7 +126,10 @@ def fetch_posted_invoices(client, since=None):
             )
             # Odoo 18 tags product lines display_type='product' and tax lines 'tax', so only
             # the decorative types are dropped; keeping just False/None dropped every line
-            if line.get("display_type") not in ("line_section", "line_note", "payment_term")
+            # only section titles and notes are decorative. A "payment_term" line is the
+            # receivable line itself on an invoice with payment terms: dropping it left the
+            # entry with credits only, which is why the balance check kept failing.
+            if line.get("display_type") not in ("line_section", "line_note")
         ]
     return moves
 

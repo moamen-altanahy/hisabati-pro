@@ -123,7 +123,7 @@ It prints a report of the same shape the tests assert on:
 as skipped rather than importing it twice. Without the four `ODOO_*` variables it stops with a
 clear message instead of pretending it synced.
 
-Recorded run: [`docs/odoo-sync.mp4`](docs/odoo-sync.mp4) - a real sync against a local Odoo 18 with the Egyptian chart (`l10n_eg`), test data only.
+Recorded run: [`docs/odoo-sync (2).mp4`](<docs/odoo-sync (2).mp4>) - a real sync against a local Odoo 18 with the Egyptian chart (`l10n_eg`), test data only.
 
 The integration is tested against a real Odoo 18 Community instance: the `odoo` workflow starts
 the official `odoo:18.0` image on a Postgres service and runs `pytest -m odoo`, so the tests

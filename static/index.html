@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
-<title>حساباتي برو — نظام محاسبة بقاعدة بيانات</title>
+<title>Hisabati Pro — accounting on a database</title>
 <link rel="stylesheet" href="/static/fonts/fonts.css" />
 <style>
   :root{
@@ -192,11 +192,21 @@
   .auth-switch{margin-top:12px;font-size:14px;color:var(--ink-soft)}
   .auth-switch a{color:var(--brand);cursor:pointer;font-weight:600}
   #app[hidden]{display:none}
+
+  /* English is the default direction; Arabic keeps its own when it is switched on. */
+  html[dir="ltr"] th, html[dir="ltr"] td{text-align:left}
+  html[dir="ltr"] .about, html[dir="ltr"] .starter-note{text-align:left}
+  .topstrip-side{display:flex;align-items:center;gap:10px}
+  .btn-lang{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:0 14px;min-height:34px;cursor:pointer}
+  .btn-lang:hover{background:rgba(255,255,255,.26)}
+  .auth-lang{background:var(--surface-2);color:var(--ink);border:1px solid var(--line);margin-bottom:10px}
+  .auth-lang:hover{background:var(--brand-soft)}
 </style>
 </head>
 <body>
 <div id="auth" hidden>
   <form class="auth-card" id="auth-form">
+    <button class="btn-lang auth-lang" id="btn-lang-auth" type="button" aria-label="Switch the interface language">العربية</button>
     <h2 id="auth-title">تسجيل الدخول</h2>
     <p class="cap" style="color:var(--ink-soft);margin:0">حساباتي برو: بياناتك خاصة بحسابك فقط.</p>
     <label id="auth-name-l" for="a-name" hidden>الاسم</label>
@@ -219,7 +229,7 @@
       <h1>حساباتي برو</h1>
       <p>نظام محاسبة: فواتير بيع وشراء بضريبة 14%، دفعات، قيود يومية وميزان مراجعة، كلها محسوبة من قاعدة بيانات.</p>
     </div>
-    <div class="dl-badge" id="userbox" hidden><span id="user-name"></span><button class="btn small" id="btn-logout" style="min-height:34px">خروج</button></div>
+    <div class="topstrip-side"><button class="btn-lang" id="btn-lang" type="button" aria-label="Switch the interface language">العربية</button><div class="dl-badge" id="userbox" hidden><span id="user-name"></span><button class="btn small" id="btn-logout" style="min-height:34px">خروج</button></div></div>
   </div>
 </div>
 
@@ -403,7 +413,7 @@
       </div>
       <div class="starter-note">
         <p><b>ملحوظة:</b> حساب جديد بيبدأ فاضي. أي بيانات بداية بتتحمّل بس لو ضغطت الزر، وأسماؤها مكتوب جنبها «بداية». وهذا ليس برنامج محاسبة معتمد.</p>
-        <p class="en" lang="en" dir="ltr"><b>Note:</b> A new account starts empty. Starter records load only when you press the button and are labelled "بداية" (starter). This is not certified accounting software.</p>
+        <p class="en" lang="en" dir="ltr"><b>Note:</b> A new account starts empty. Starter records load only when you press the button and are labelled "starter". This is not certified accounting software.</p>
       </div>
     </div>
   </section>
@@ -527,6 +537,333 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 </div>
+<script>
+/* The interface opens in English; Arabic is one click away and is the original text of every string.
+   Translation is whole-phrase only: a phrase is replaced when the dictionary has the complete phrase,
+   never a fragment, so Arabic names and descriptions typed by the user stay exactly as typed. */
+(function(){
+  var EN = {
+"حساباتي برو — نظام محاسبة بقاعدة بيانات": "Hisabati Pro — accounting on a database",
+"تسجيل الدخول": "Sign in",
+"حساباتي برو: بياناتك خاصة بحسابك فقط.": "Hisabati Pro: your books are yours alone.",
+"الاسم": "Name",
+"البريد الإلكتروني": "Email",
+"كلمة المرور (8 أحرف على الأقل)": "Password (8 characters or more)",
+"دخول": "Sign in",
+"دخول بحساب الزائر": "Sign in as guest",
+"ما عندكش حساب؟": "No account yet?",
+"إنشاء حساب": "Create account",
+"إنشاء الحساب": "Create the account",
+"عندك حساب؟": "Already have an account?",
+"حساباتي برو": "Hisabati Pro",
+"نظام محاسبة: فواتير بيع وشراء بضريبة 14%، دفعات، قيود يومية وميزان مراجعة، كلها محسوبة من قاعدة بيانات.": "Accounting: sales and purchase invoices at 14% VAT, payments, journal entries and a trial balance, all computed from a database.",
+"خروج": "Sign out",
+"لوحة التحكم": "Dashboard",
+"الفواتير": "Invoices",
+"دفتر المعاملات": "Journal",
+"العملاء والموردون": "Customers and suppliers",
+"التقارير": "Reports",
+"أقسام النظام": "Sections",
+"نظرة فورية على الإيرادات والمصروفات وصافي الربح والرصيد النقدي — تتحدث لحظياً مع كل فاتورة أو دفعة جديدة.": "Revenue, expenses, net profit and cash at a glance, updated live with every invoice and payment.",
+"إجمالي الإيرادات (قبل الضريبة)": "Total revenue (before tax)",
+"من فواتير البيع المسجلة": "From recorded sales invoices",
+"إجمالي المصروفات والمشتريات": "Total expenses and purchases",
+"مشتريات + مصروفات تشغيل": "Purchases + operating expenses",
+"صافي الربح": "Net profit",
+"الرصيد النقدي (المحصّل فعلياً)": "Cash balance (actually collected)",
+"مدفوعات واردة − مدفوعات صادرة": "Payments in − payments out",
+"الإيرادات مقابل المصروفات": "Revenue against expenses",
+"آخر 6 أشهر — بالجنيه المصري": "Last 6 months, in Egyptian pounds",
+"إيرادات": "Revenue",
+"مصروفات": "Expenses",
+"توزيع المصروفات حسب البند": "Expenses by category",
+"مشتريات ومصروفات التشغيل الحالية": "Current purchases and operating expenses",
+"مستحقات تحتاج متابعة": "Receivables to chase",
+"فواتير لم تُسدد بالكامل بعد — الأقرب للأقدم": "Invoices not yet fully paid, most recent first",
+"الفاتورة": "Invoice",
+"الطرف": "Party",
+"النوع": "Type",
+"الإجمالي": "Total",
+"المتبقي": "Due",
+"الحالة": "Status",
+"بيانات بداية للعرض:": "Starter data on screen:",
+"النسخة تبدأ ببيانات شركة مصرية افتراضية عشان تشوف النظام شغال فوراً.       عدّلها أو احذف أي فاتورة وابدأ ببياناتك — كل التعديلات بتنعكس على لوحة التحكم والتقارير في نفس اللحظة.       التغييرات بتفضل طول ما الصفحة مفتوحة، وصدّر نسخة CSV أو JSON من قسم التقارير لو عايز تحتفظ بيها.": "This copy starts with a fictional Egyptian company so you can see the system working at once. Edit it or delete any invoice and start with your own numbers: every change shows on the dashboard and the reports immediately. Changes last while the page is open; export a CSV or JSON copy from Reports to keep them.",
+"فواتير بيع وشراء — الضريبة 14% بتتحسب تلقائياً، والدفع ممكن يكون كامل أو جزئي.": "Sales and purchase invoices. VAT at 14% is computed for you, and payment can be full or partial.",
+"كل الفواتير": "All invoices",
+"بيع فقط": "Sales only",
+"شراء فقط": "Purchases only",
+"مدفوعة": "Paid",
+"جزئية": "Part-paid",
+"مستحقة": "Due",
+"+ فاتورة جديدة": "+ New invoice",
+"تصدير CSV": "Export CSV",
+"رقم الفاتورة": "Invoice no.",
+"التاريخ": "Date",
+"قبل الضريبة": "Before tax",
+"الضريبة 14%": "VAT 14%",
+"المدفوع": "Paid",
+"إجراءات": "Actions",
+"لا توجد فواتير مطابقة — جرّب تعديل البحث أو أضف فاتورة جديدة.": "No matching invoices. Change the search or add a new invoice.",
+"دفتر اليومية: كل فاتورة ودفعة ومصروف بيعمل قيد مدين/دائن متوازن في قاعدة البيانات.": "Journal: every invoice, payment and expense posts a balanced debit/credit entry in the database.",
+"+ مصروف تشغيل": "+ Operating expense",
+"البيان": "Description",
+"الحساب": "Account",
+"مدين": "Debit",
+"دائن": "Credit",
+"الأرصدة بتتحسب تلقائياً من الفواتير: «له عندنا» يعني العميل مدين بمبلغ متبقي، و«علينا له» يعني إحنا مدينين للمورد.": "Balances are computed from the invoices: \"owes us\" means the customer still owes an amount, \"we owe\" means we still owe the supplier.",
+"+ طرف جديد": "+ New party",
+"التقارير المالية": "Financial reports",
+"قائمة الدخل ودليل الحسابات — بتتحدث لحظياً مع كل فاتورة أو دفعة.": "Income statement and chart of accounts, updated live with every invoice and payment.",
+"قائمة الدخل": "Income statement",
+"عن الفترة الحالية — بالجنيه المصري": "For the current period, in Egyptian pounds",
+"جارٍ تحميل قائمة الدخل…": "Loading the income statement…",
+"ميزان المراجعة": "Trial balance",
+"مدين / دائن لكل حساب، محسوب من قيود اليومية": "Debit / credit per account, from the journal entries",
+"الكود": "Code",
+"بياناتك": "Your data",
+"بياناتك محفوظة في قاعدة البيانات على السيرفر وخاصة بحسابك فقط. تقدر تنزل نسخة منها أو تحمّل بيانات بداية في حساب فارغ.": "Your books live in the database on the server and belong to your account only. Download a copy, or load starter data into an empty account.",
+"تنزيل نسخة احتياطية (JSON)": "Download a backup (JSON)",
+"تنزيل كل الفواتير (CSV)": "Download every invoice (CSV)",
+"تحميل بيانات بداية (حساب فارغ فقط)": "Load starter data (empty account only)",
+"عن المشروع · About the Project": "About the Project",
+"حساباتي برو — تطبيق محاسبة عربي: واجهة ويب + API بلغة Python (FastAPI) + قاعدة بيانات SQLite، مع تسجيل دخول وبيانات منفصلة لكل مستخدم.": "Hisabati Pro is an Arabic-first accounting app: a web UI, a Python API (FastAPI) and a SQLite database, with sign-in and separate books for every user. The interface also runs in English.",
+"ماذا يقدم النظام؟": "What the system does",
+"فواتير بيع وشراء بضريبة قيمة مضافة 14٪ تُحسب بالقرش وتُسجَّل في قاعدة البيانات.": "Sales and purchase invoices at 14% VAT, computed to the piastre and stored in the database.",
+"تسجيل دفعات كاملة وجزئية مع رفض الدفعة الأكبر من المتبقي.": "Full and partial payments, with a payment larger than the balance refused.",
+"كل عملية بتولّد قيد يومية مزدوج (مدين = دائن) وميزان مراجعة.": "Every transaction posts a double journal entry (debits = credits) and feeds the trial balance.",
+"الأرباح والنقدية والذمم وضريبة القيمة المضافة المستحقة كلها محسوبة من القيود، مش أرقام ثابتة.": "Profit, cash, receivables and VAT due are all computed from the entries, not hard-coded figures.",
+"ملحوظة:": "Note:",
+"حساب جديد بيبدأ فاضي. أي بيانات بداية بتتحمّل بس لو ضغطت الزر، وأسماؤها مكتوب جنبها «بداية». وهذا ليس برنامج محاسبة معتمد.": "A new account starts empty. Starter records load only when you press the button and are labelled \"starter\". This is not certified accounting software.",
+"حساب الزائر للقراءة فقط — كل البيانات معروضة، والإضافة والحذف مقفولة عشان الأرقام تفضل هي هي لكل زائر. اعمل حساب مجاني من «حساب جديد» لتجربة الكتابة.": "The guest account is read-only: every figure is shown, and adding or deleting is locked so the numbers stay the same for every visitor. Create a free account to try writing.",
+"حساباتي برو — FastAPI + PostgreSQL + HTML/CSS/JS.": "Hisabati Pro: FastAPI + PostgreSQL + HTML/CSS/JS.",
+"فاتورة جديدة": "New invoice",
+"الضريبة (14%) والإجمالي والمتبقي بيتحسبوا تلقائياً.": "VAT (14%), the total and the balance are computed for you.",
+"نوع الفاتورة": "Invoice type",
+"بيع (لعميل)": "Sale (to a customer)",
+"شراء (من مورد)": "Purchase (from a supplier)",
+"الطرف (عميل / مورد)": "Party (customer / supplier)",
+"المبلغ قبل الضريبة (جنيه)": "Amount before tax (EGP)",
+"المدفوع الآن (جنيه)": "Paid now (EGP)",
+"وصف (اختياري)": "Description (optional)",
+"أدخل المبلغ عشان تشوف الإجمالي شامل الضريبة.": "Enter an amount to see the total including VAT.",
+"حفظ الفاتورة": "Save the invoice",
+"إلغاء": "Cancel",
+"تسجيل دفعة": "Record a payment",
+"مبلغ الدفعة (جنيه)": "Payment amount (EGP)",
+"تأكيد الدفعة": "Confirm the payment",
+"سداد المبلغ كاملاً": "Pay the full balance",
+"مصروف تشغيل جديد": "New operating expense",
+"إيجار، رواتب، مرافق، تسويق… بيظهر فوراً في الدفتر وقائمة الدخل.": "Rent, salaries, utilities, marketing… it shows at once in the journal and the income statement.",
+"بند المصروف": "Expense category",
+"رواتب وأجور": "Salaries and wages",
+"إيجار": "Rent",
+"كهرباء ومرافق": "Utilities",
+"تسويق وإعلانات": "Marketing and advertising",
+"نقل وشحن": "Transport and shipping",
+"مصروفات أخرى": "Other expenses",
+"المبلغ (جنيه)": "Amount (EGP)",
+"بيان (اختياري)": "Description (optional)",
+"حفظ المصروف": "Save the expense",
+"طرف جديد": "New party",
+"عميل أو مورد — هيظهر في قائمة أطراف الفواتير فوراً.": "A customer or supplier, in the invoice's party list at once.",
+"عميل": "Customer",
+"مورد": "Supplier",
+"رقم الهاتف (اختياري)": "Phone (optional)",
+"إضافة الطرف": "Add the party",
+"ابحث برقم الفاتورة أو اسم العميل / المورد…": "Search by invoice number, customer or supplier…",
+"بحث في الفواتير": "Search the invoices",
+"تصفية الفواتير": "Filter the invoices",
+"مثال: 10000": "e.g. 10000",
+"مثال: أجهزة مطبخ — دفعة أولى": "e.g. kitchen equipment, first payment",
+"مثال: 5000": "e.g. 5000",
+"مثال: إيجار المخزن — يناير": "e.g. warehouse rent, January",
+"مثال: شركة النيل للتوريدات": "e.g. Nile Supplies Co.",
+"زائر": "Guest",
+"ج.م": "EGP",
+"لا توجد مستحقات مفتوحة.": "No open receivables.",
+"حذف": "Delete",
+"شراء": "Purchase",
+"بيع": "Sale",
+"لا يوجد رصيد مستحق": "No balance due",
+"له عندنا (مستحق التحصيل)": "Owes us (to collect)",
+"علينا له (مستحق السداد)": "We owe (to pay)",
+"لسه مفيش عملاء أو موردين. ضيف أول طرف.": "No customers or suppliers yet. Add your first party.",
+"مبيعات (قبل الضريبة)": "Sales (before tax)",
+"تكلفة البضاعة المباعة": "Cost of goods sold",
+"مشتريات (قبل الضريبة)": "Purchases (before tax)",
+"مجمل الربح": "Gross profit",
+"مصروفات التشغيل": "Operating expenses",
+"إجمالي مصروفات التشغيل": "Total operating expenses",
+"ضريبة القيمة المضافة": "Value added tax",
+"ضريبة المبيعات (مخرجات)": "Sales VAT (output)",
+"ضريبة المشتريات (مدخلات)": "Purchase VAT (input)",
+"المستحق للضريبة": "VAT due",
+"صافي الربح = المبيعات − المشتريات − مصروفات التشغيل، كلها قبل الضريبة. الضريبة تُحصَّل وتُورَّد ولا تدخل في الربح.": "Net profit = sales − purchases − operating expenses, all before tax. VAT is collected and remitted, and never enters profit.",
+"الميزان متوازن: إجمالي المدين = إجمالي الدائن": "The trial balance is balanced: total debits = total credits",
+"تحذير: الميزان غير متوازن": "Warning: the trial balance does not balance",
+"النقدية (المحصّل فعلياً)": "Cash (actually collected)",
+"أصول": "Assets",
+"العملاء — ذمم مدينة": "Customers: receivables",
+"ضريبة مدخلات قابلة للخصم": "Input VAT, deductible",
+"الموردون — ذمم دائنة": "Suppliers: payables",
+"خصوم": "Liabilities",
+"ضريبة قيمة مضافة مستحقة (مخرجات)": "Output VAT due",
+"إيرادات المبيعات": "Sales revenue",
+"المشتريات": "Purchases",
+"الإيرادات مقابل المصروفات شهرياً": "Revenue against expenses, monthly",
+"الضريبة": "VAT",
+"النقدية": "Cash",
+"العملاء": "Accounts receivable",
+"ضريبة مدخلات": "Input VAT",
+"الموردون": "Accounts payable",
+"ضريبة مخرجات": "Output VAT",
+"مصروفات التشغيل ": "Operating expenses",
+"أدخل اسم الطرف": "Enter the party's name",
+"أدخل اسم الطرف.": "Enter the party's name.",
+"حصل خطأ": "Something went wrong",
+"أضف عميلاً أو مورداً أولاً": "Add a customer or a supplier first",
+"تم حفظ الفاتورة ": "Invoice ",
+" في قاعدة البيانات": " saved to the database",
+"تم تسجيل الدفعة على الفاتورة ": "Payment recorded on invoice ",
+"تم تسجيل المصروف في الدفتر": "Expense recorded in the journal",
+"تمت إضافة «": "Added ",
+"»": "",
+"تم حذف الفاتورة": "Invoice deleted",
+"تم حذف المصروف": "Expense deleted",
+"تم تحميل بيانات البداية": "Starter data loaded",
+"حذف الفاتورة ودفعاتها وقيودها؟": "Delete the invoice, its payments and its journal entries?",
+"فاتورة ": "Invoice ",
+" · الإجمالي ": " · Total ",
+" · المدفوع ": " · Paid ",
+" · المتبقي ": " · Due ",
+"قبل الضريبة: ": "Before tax: ",
+"الضريبة 14%: ": "VAT 14%: ",
+"الإجمالي: ": "Total: ",
+"أضف ": "Add ",
+" أولاً —": " first —",
+"أولاً": "first",
+"— أضف ": "— Add ",
+"مشتريات وبضاعة": "Purchases and goods",
+"خامات تغليف": "Packaging materials",
+"(بداية)": "(starter)",
+" · ": " · ",
+"دفعة على فاتورة ": "Payment on invoice ",
+"مصروف: ": "Expense: ",
+"يناير": "January",
+"فبراير": "February",
+"مارس": "March",
+"أبريل": "April",
+"مايو": "May",
+"يونيو": "June",
+"يوليو": "July",
+"أغسطس": "August",
+"سبتمبر": "September",
+"أكتوبر": "October",
+"نوفمبر": "November",
+"ديسمبر": "December",
+"هذا الشهر": "this month",
+"مفيش بيانات بعد": "No data yet",
+"لسه مفيش فواتير": "No invoices yet",
+"هامش ربح ": "Profit margin ",
+" · الإيرادات والمصروفات قبل الضريبة": " · revenue and expenses before tax",
+"إيرادات ": "Revenue ",
+"مصروفات ": "Expenses ",
+" — إيرادات ": " — revenue ",
+" — مصروفات ": " — expenses ",
+"لا توجد قيود بعد.": "No journal entries yet.",
+"الإيرادات": "Revenue",
+"النسخة تبدأ ببيانات شركة مصرية افتراضية عشان تشوف النظام شغال فوراً.": "This copy starts with a fictional Egyptian company so you can see the system working at once."
+};
+  var AR_TITLE = "حساباتي برو — نظام محاسبة بقاعدة بيانات";
+  var EN_TITLE = "Hisabati Pro — accounting on a database";
+  var KEYS = Object.keys(EN).sort(function(a,b){ return b.length - a.length; });
+  function esc(s){ return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
+  var RE = new RegExp("(?<![\u0600-\u06FF])(" + KEYS.map(esc).join("|") + ")(?![\u0600-\u06FF])", "g");
+  function tr(s){ return s.replace(RE, function(m){ return EN[m]; }); }
+  var FLAT = {};
+  Object.keys(EN).forEach(function(k){ FLAT[k.replace(/\s+/g, " ").trim()] = EN[k]; });
+  function trFlat(s){
+    var flat = s.replace(/\s+/g, " ").trim();
+    if (FLAT[flat] !== undefined) return FLAT[flat];
+    return tr(flat);
+  }
+
+  function cookie(n){
+    var m = document.cookie.match(new RegExp("(?:^|; )" + n + "=([^;]*)"));
+    return m ? decodeURIComponent(m[1]) : "";
+  }
+  var q = new URLSearchParams(location.search).get("lang");
+  var LANG = (q || cookie("hisabati_lang") || "en").toLowerCase();
+  if (LANG !== "ar") LANG = "en";
+  if (q) document.cookie = "hisabati_lang=" + LANG + ";path=/;max-age=31536000;samesite=lax";
+  window.HISABATI_LANG = LANG;
+
+  function translateDom(){
+    if (LANG !== "en" || !document.body) return;
+    var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), n;
+    while ((n = w.nextNode())){
+      var p = n.parentNode;
+      if (!p || p.nodeName === "SCRIPT" || p.nodeName === "STYLE") continue;
+      var t = n.nodeValue;
+      if (t && /[\u0600-\u06FF]/.test(t)){
+        var wide = /\s{2,}|\n/.test(t);
+        var e = wide ? trFlat(t) : tr(t);
+        if (e === t) e = wide ? tr(t) : trFlat(t);
+        if (e !== t) n.nodeValue = e;
+      }
+    }
+    var els = document.body.querySelectorAll("*");
+    for (var i = 0; i < els.length; i++){
+      var at = els[i].attributes;
+      for (var j = 0; j < at.length; j++){
+        var a = at[j];
+        if (/^(placeholder|title|aria-label|alt|data-lbl)$/.test(a.name) && /[\u0600-\u06FF]/.test(a.value)){
+          var v = tr(a.value);
+          if (v !== a.value) a.value = v;
+        }
+      }
+    }
+  }
+
+  var busy = false, timer = null;
+  function run(){
+    if (LANG !== "en" || busy) return;
+    busy = true;
+    try { translateDom(); } finally { setTimeout(function(){ busy = false; }, 0); }
+  }
+  function later(){ if (timer) clearTimeout(timer); timer = setTimeout(run, 20); }
+
+  function paint(){
+    document.documentElement.lang = LANG;
+    document.documentElement.dir = LANG === "ar" ? "rtl" : "ltr";
+    document.title = LANG === "ar" ? AR_TITLE : EN_TITLE;
+    ["btn-lang", "btn-lang-auth"].forEach(function(id){
+      var b = document.getElementById(id);
+      if (!b) return;
+      b.textContent = LANG === "ar" ? "English" : "العربية";
+      b.setAttribute("aria-label", LANG === "ar" ? "Switch the interface to English" : "Switch the interface to Arabic");
+    });
+  }
+  window.hisabatiSetLang = function(lang){
+    document.cookie = "hisabati_lang=" + lang + ";path=/;max-age=31536000;samesite=lax";
+    location.href = location.pathname + (lang === "ar" ? "?lang=ar" : "?lang=en");
+  };
+
+  paint();
+  document.addEventListener("DOMContentLoaded", function(){
+    paint();
+    ["btn-lang", "btn-lang-auth"].forEach(function(id){
+      var b = document.getElementById(id);
+      if (b) b.addEventListener("click", function(){ window.hisabatiSetLang(LANG === "ar" ? "en" : "ar"); });
+    });
+    run();
+    if (window.MutationObserver){
+      new MutationObserver(later).observe(document.body, {childList:true, subtree:true, characterData:true, attributes:true,
+        attributeFilter:["placeholder","title","aria-label","alt","data-lbl"]});
+    }
+  });
+})();
+</script>
 <script>
 "use strict";
 /* All figures come from the API (integer piastres). The UI only formats and displays them. */

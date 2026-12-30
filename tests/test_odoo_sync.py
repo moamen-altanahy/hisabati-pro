@@ -102,10 +102,13 @@ def test_second_run_does_not_duplicate(con, client, odoo_invoice):
     second = odoo_sync.sync_invoices(connection, user_id, client)
     assert second["created"] == 0
     assert second["skipped"] >= 1
-    count = connection.execute(
-        "SELECT COUNT(*) AS n FROM invoices WHERE number = ?", (odoo_invoice["name"],)
+    # one link per Odoo move: the invoice number is not a safe key here, because Odoo can reuse
+    # a sequence number after a move is deleted, which is exactly what the fixture teardown does
+    links = connection.execute(
+        "SELECT COUNT(*) AS n FROM odoo_links WHERE external_id = ?",
+        (f"account.move:{odoo_invoice['id']}",),
     ).fetchone()["n"]
-    assert count == 1
+    assert links == 1
 
 
 def test_unmapped_account_type_fails_loudly():

@@ -74,11 +74,17 @@ def _party(con, user_id, name):
     return cur.lastrowid
 
 
-def map_lines(move_lines):
-    """Odoo move lines -> hisabati journal lines [(code, debit, credit)], or a loud error."""
+def map_lines(move_lines, account_types=None):
+    """Odoo move lines -> hisabati journal lines [(code, debit, credit)], or a loud error.
+
+    account_types maps an Odoo account id to its account_type. It is passed in because a
+    many2one field only carries the id and the display name, never the type.
+    """
+    account_types = account_types or {}
     lines = []
     for line in move_lines:
-        account_type = (line.get("account_id") or [None, None])[1]
+        account_id = (line.get("account_id") or [None, None])[0]
+        account_type = account_types.get(account_id)
         code = ACCOUNT_TYPE_MAP.get(account_type)
         if code is None:
             raise SyncError(
@@ -87,8 +93,14 @@ def map_lines(move_lines):
             )
         balance = round(float(line.get("balance") or 0.0) * 100)
         lines.append((code, max(balance, 0), max(-balance, 0)))
-    if sum(l[1] for l in lines) != sum(l[2] for l in lines):
-        raise SyncError("Odoo move lines do not balance after conversion to piastres")
+    debits = sum(l[1] for l in lines)
+    credits = sum(l[2] for l in lines)
+    if debits != credits:
+        raise SyncError(
+            f"Odoo move lines do not balance after conversion to piastres: "
+            f"debit {debits} vs credit {credits} over {len(lines)} lines "
+            f"({', '.join(f'{c}:{d}/{cr}' for c, d, cr in lines)})"
+        )
     return lines
 
 
@@ -103,11 +115,22 @@ def fetch_posted_invoices(client, since=None):
         order="invoice_date, id",
     )
     for move in moves:
-        move["lines"] = client.search_read(
-            "account.move.line",
-            [("move_id", "=", move["id"]), ("display_type", "=", False)],
-            ["account_id", "balance", "debit", "credit", "name", "quantity", "price_unit"],
-        )
+        # every line of the move; the decorative ones (section titles, notes, payment terms)
+        # are dropped here rather than in the domain, because filtering on display_type in the
+        # domain silently returned nothing and left entries with no lines at all
+        move["lines"] = [
+            line for line in client.search_read(
+                "account.move.line",
+                [("move_id", "=", move["id"])],
+                ["account_id", "balance", "debit", "credit", "name", "display_type"],
+            )
+            # Odoo 18 tags product lines display_type='product' and tax lines 'tax', so only
+            # the decorative types are dropped; keeping just False/None dropped every line
+            # only section titles and notes are decorative. A "payment_term" line is the
+            # receivable line itself on an invoice with payment terms: dropping it left the
+            # entry with credits only, which is why the balance check kept failing.
+            if line.get("display_type") not in ("line_section", "line_note")
+        ]
     return moves
 
 
@@ -115,6 +138,10 @@ def sync_invoices(con, user_id, client, since=None, force=False):
     """Upsert posted Odoo invoices into hisabati. Returns a small report dict."""
     _ensure_links_table(con)
     report = {"seen": 0, "created": 0, "skipped": 0, "errors": []}
+    account_types = {
+        row["id"]: row["account_type"]
+        for row in client.search_read("account.account", [], ["account_type"])
+    }
     for move in fetch_posted_invoices(client, since=since):
         report["seen"] += 1
         external_id = f"account.move:{move['id']}"
@@ -137,9 +164,17 @@ def sync_invoices(con, user_id, client, since=None, force=False):
                 (user_id, number, party_id, inv_date, (move.get("ref") or "")[:200], net, vat),
             )
             inv_id = cur.lastrowid
-            # the journal entry comes from Odoo's own move lines, not from a recomputation here
-            lines = map_lines(move["lines"])
-            acc.post(con, user_id, inv_date, "فاتورة " + number, "odoo_move", move["id"], lines)
+            try:
+                # the journal entry comes from Odoo's own move lines, not a recomputation here
+                lines = map_lines(move["lines"], account_types)
+                if not lines:
+                    raise SyncError("Odoo returned no usable lines for this invoice")
+                acc.post(con, user_id, inv_date, "فاتورة " + number, "odoo_move", move["id"], lines)
+            except Exception:
+                # leave nothing half-imported: without this, a failed entry leaves an invoice
+                # behind and the next run imports the same invoice a second time
+                con.execute("DELETE FROM invoices WHERE id = ?", (inv_id,))
+                raise
             _link(con, external_id, "invoice", inv_id)
             report["created"] += 1
         except (SyncError, OdooError, ValueError) as exc:

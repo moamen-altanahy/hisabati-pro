@@ -105,6 +105,30 @@ docker build -t hisabati-pro . && docker run -p 10000:10000 hisabati-pro
 
 Tests cover the VAT maths (rounding at the piastre), the double-entry books (trial balance always balanced), validation, per-user isolation, rate limiting, SQL injection strings stored as plain text, and the OpenAPI docs. The same suite passes on SQLite and on Postgres.
 
+## Odoo integration
+
+Posted customer invoices and their journal entries can come from a running Odoo 18 instance
+instead of being typed in. The sync reads Odoo's `account.move` and `account.move.line` over
+JSON-RPC, maps the account types onto this app's chart, posts the journal entry from Odoo's own
+lines rather than recomputing it, and links each Odoo move once, so running it again creates
+nothing.
+
+```bash
+ODOO_URL=https://your-odoo ODOO_DB=odoo ODOO_LOGIN=admin ODOO_PASSWORD=... \
+  python -m app.odoo_sync --email you@example.com [--since 2026-12-01] [--force]
+```
+
+It prints a report of the same shape the tests assert on:
+`{"seen": n, "created": n, "skipped": n, "errors": [...]}`, so a second run reports every invoice
+as skipped rather than importing it twice. Without the four `ODOO_*` variables it stops with a
+clear message instead of pretending it synced.
+
+Recorded run: [`docs/odoo-sync.mp4`](docs/odoo-sync.mp4) - a real sync against a local Odoo 18 with the Egyptian chart (`l10n_eg`), test data only.
+
+The integration is tested against a real Odoo 18 Community instance: the `odoo` workflow starts
+the official `odoo:18.0` image on a Postgres service and runs `pytest -m odoo`, so the tests
+exercise Odoo's API rather than a stub. A local run without `ODOO_*` skips them.
+
 ## Measured performance
 
 `scripts/benchmark.py` seeds a throwaway database with 2,000 invoices (half of them with a payment), starts the server, and times real HTTP requests (60 requests each, 20 for the journal). Environment: one CPU core, SQLite, client on the same machine, so there is no network time. Raw output is in `docs/benchmark-run1.json` and `docs/benchmark-run2.json`.

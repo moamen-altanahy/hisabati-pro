@@ -157,6 +157,16 @@ def sync_invoices(con, user_id, client, since=None, force=False):
                 report["skipped"] += 1
                 continue
             number = move.get("name") or f"ODOO-{move['id']}"
+            # Odoo can hold two moves with the same number (different journals or sequences),
+            # and this app keeps one invoice per number, so the second one is linked and skipped
+            # instead of failing the whole sync on a unique constraint
+            already = con.execute(
+                "SELECT id FROM invoices WHERE user_id = ? AND number = ?", (user_id, number)
+            ).fetchone()
+            if already:
+                _link(con, external_id, "invoice", already["id"])
+                report["skipped"] += 1
+                continue
             inv_date = move.get("invoice_date") or date.today().isoformat()
             cur = con.execute(
                 "INSERT INTO invoices(user_id, number, type, party_id, date, description, net_cents, vat_cents)"

@@ -1,0 +1,133 @@
+{
+  "slug": "hisabati-pro",
+  "title": {
+    "en": "Hisabati Pro: sales, purchases and what the books hold",
+    "ar": "حسابي برو: المبيعات والمشتريات واللي في الدفاتر"
+  },
+  "sub": {
+    "en": "The invoices and expenses in the app's own database: 32 invoices split evenly between sales and purchases, the VAT on them, and the parties behind them.",
+    "ar": "الفواتير والمصروفات في داتابيز التطبيق نفسها: 32 فاتورة نصها مبيعات ونصها مشتريات، والضريبة اللي عليها، والأطراف اللي وراها."
+  },
+  "fact": "invoices.csv",
+  "measure": "net_cents",
+  "scale": 0.01,
+  "measure_label": {
+    "en": "net, EGP",
+    "ar": "الصافي، ج.م"
+  },
+  "date_key": "date",
+  "series_by": "date",
+  "series_label": {
+    "en": "net by day",
+    "ar": "الصافي باليوم"
+  },
+  "bars": {
+    "dim": "party_id",
+    "value": "net_cents",
+    "top": 8,
+    "join": {
+      "file": "dim_parties.csv",
+      "on": "id",
+      "label": "name"
+    }
+  },
+  "bars_label": {
+    "en": "net by party",
+    "ar": "الصافي بالطرف"
+  },
+  "slices": {
+    "col": "type",
+    "value": "net_cents"
+  },
+  "slices_label": {
+    "en": "sales against purchases",
+    "ar": "مبيعات مقابل مشتريات"
+  },
+  "kpis": [
+    {
+      "kind": "count",
+      "of": "id",
+      "label": {
+        "en": "invoices",
+        "ar": "فاتورة"
+      }
+    },
+    {
+      "kind": "sum",
+      "col": "net_cents",
+      "label": {
+        "en": "net, EGP",
+        "ar": "الصافي، ج.م"
+      }
+    },
+    {
+      "kind": "sum",
+      "col": "vat_cents",
+      "label": {
+        "en": "VAT, EGP",
+        "ar": "الضريبة، ج.م"
+      }
+    },
+    {
+      "kind": "mean",
+      "col": "net_cents",
+      "label": {
+        "en": "average invoice, EGP",
+        "ar": "متوسط الفاتورة، ج.م"
+      }
+    },
+    {
+      "kind": "count",
+      "of": "party_id",
+      "label": {
+        "en": "parties",
+        "ar": "طرف"
+      }
+    }
+  ],
+  "table": {
+    "cols": [
+      "date",
+      "number",
+      "type",
+      "party_id",
+      "net_cents"
+    ],
+    "sort": "date",
+    "n": 8,
+    "joins": {
+      "party_id": {
+        "file": "dim_parties.csv",
+        "on": "id",
+        "label": "name"
+      }
+    },
+    "distinct_by": "number"
+  },
+  "labels": {
+    "date": {
+      "en": "date",
+      "ar": "التاريخ"
+    },
+    "number": {
+      "en": "number",
+      "ar": "الرقم"
+    },
+    "type": {
+      "en": "type",
+      "ar": "النوع"
+    },
+    "party_id": {
+      "en": "party",
+      "ar": "الطرف"
+    },
+    "net_cents": {
+      "en": "net, EGP",
+      "ar": "الصافي، ج.م"
+    }
+  },
+  "foot": {
+    "en": "",
+    "ar": ""
+  }
+}

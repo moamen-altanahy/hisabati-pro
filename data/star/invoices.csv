@@ -1,0 +1,33 @@
+id,user_id,number,type,party_id,date,description,net_cents,vat_cents
+1,1,INV-1001,sale,1,2026-11-02,"Kitchen equipment, bulk order (starter)",12000000,1680000
+2,1,INV-1002,sale,2,2026-11-06,Housewares (starter),6450000,903000
+3,1,PUR-501,purchase,3,2026-11-04,"Goods, November batch (starter)",6200000,868000
+4,1,PUR-502,purchase,4,2026-11-13,Packaging materials (starter),2440000,341600
+5,2,INV-1001,sale,5,2026-11-02,"Kitchen equipment, bulk order (starter)",12000000,1680000
+6,2,INV-1002,sale,6,2026-11-06,Housewares (starter),6450000,903000
+7,2,PUR-501,purchase,7,2026-11-04,"Goods, November batch (starter)",6200000,868000
+8,2,PUR-502,purchase,8,2026-11-13,Packaging materials (starter),2440000,341600
+9,3,INV-1001,sale,9,2026-11-02,"Kitchen equipment, bulk order (starter)",12000000,1680000
+10,3,INV-1002,sale,10,2026-11-06,Housewares (starter),6450000,903000
+11,3,PUR-501,purchase,11,2026-11-04,"Goods, November batch (starter)",6200000,868000
+12,3,PUR-502,purchase,12,2026-11-13,Packaging materials (starter),2440000,341600
+13,4,INV-1001,sale,13,2026-11-02,"Kitchen equipment, bulk order (starter)",12000000,1680000
+14,4,INV-1002,sale,14,2026-11-06,Housewares (starter),6450000,903000
+15,4,PUR-501,purchase,15,2026-11-04,"Goods, November batch (starter)",6200000,868000
+16,4,PUR-502,purchase,16,2026-11-13,Packaging materials (starter),2440000,341600
+21,5,INV-1001,sale,21,2026-11-02,"Kitchen equipment, bulk order (starter)",12000000,1680000
+22,5,INV-1002,sale,22,2026-11-06,Housewares (starter),6450000,903000
+23,5,PUR-501,purchase,23,2026-11-04,"Goods, November batch (starter)",6200000,868000
+24,5,PUR-502,purchase,24,2026-11-13,Packaging materials (starter),2440000,341600
+29,7,INV-1001,sale,29,2026-11-02,"Kitchen equipment, bulk order (starter)",12000000,1680000
+30,7,INV-1002,sale,30,2026-11-06,Housewares (starter),6450000,903000
+31,7,PUR-501,purchase,31,2026-11-04,"Goods, November batch (starter)",6200000,868000
+32,7,PUR-502,purchase,32,2026-11-13,Packaging materials (starter),2440000,341600
+37,8,INV-1001,sale,37,2026-11-02,"Kitchen equipment, bulk order (starter)",12000000,1680000
+38,8,INV-1002,sale,38,2026-11-06,Housewares (starter),6450000,903000
+39,8,PUR-501,purchase,39,2026-11-04,"Goods, November batch (starter)",6200000,868000
+40,8,PUR-502,purchase,40,2026-11-13,Packaging materials (starter),2440000,341600
+53,12,INV-1001,sale,53,2026-11-02,"Kitchen equipment, bulk order (starter)",12000000,1680000
+54,12,INV-1002,sale,54,2026-11-06,Housewares (starter),6450000,903000
+55,12,PUR-501,purchase,55,2026-11-04,"Goods, November batch (starter)",6200000,868000
+56,12,PUR-502,purchase,56,2026-11-13,Packaging materials (starter),2440000,341600

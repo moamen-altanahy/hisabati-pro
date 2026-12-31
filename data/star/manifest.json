@@ -1,0 +1,86 @@
+{
+  "expenses": {
+    "source_table": "expenses",
+    "rows": 16,
+    "columns": [
+      "id",
+      "user_id",
+      "date",
+      "category",
+      "description",
+      "amount_cents"
+    ]
+  },
+  "invoices": {
+    "source_table": "invoices",
+    "rows": 32,
+    "columns": [
+      "id",
+      "user_id",
+      "number",
+      "type",
+      "party_id",
+      "date",
+      "description",
+      "net_cents",
+      "vat_cents"
+    ]
+  },
+  "journal_entries": {
+    "source_table": "journal_entries",
+    "rows": 80,
+    "columns": [
+      "id",
+      "user_id",
+      "date",
+      "memo",
+      "ref_type",
+      "ref_id"
+    ]
+  },
+  "journal_lines": {
+    "source_table": "journal_lines",
+    "rows": 192,
+    "columns": [
+      "id",
+      "entry_id",
+      "account_code",
+      "debit_cents",
+      "credit_cents"
+    ]
+  },
+  "dim_parties": {
+    "source_table": "parties",
+    "rows": 32,
+    "columns": [
+      "id",
+      "user_id",
+      "name",
+      "kind",
+      "phone"
+    ]
+  },
+  "payments": {
+    "source_table": "payments",
+    "rows": 32,
+    "columns": [
+      "id",
+      "user_id",
+      "invoice_id",
+      "date",
+      "amount_cents"
+    ]
+  },
+  "dim_users": {
+    "source_table": "users",
+    "rows": 8,
+    "columns": [
+      "id",
+      "email",
+      "name",
+      "pw_hash",
+      "salt",
+      "created_at"
+    ]
+  }
+}

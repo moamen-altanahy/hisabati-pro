@@ -828,8 +828,23 @@
   }
 
   var busy = false, timer = null;
+  // Arabic counts in Arabic-Indic digits: amounts go through the formatter with the Arabic locale,
+  // but a hint like "8 characters or more" is plain text and stayed Western.
+  var AR_DIGITS = "٠١٢٣٤٥٦٧٨٩";
+  function arabicDigits(){
+    if (LANG !== "ar" || !document.body) return;
+    var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), n;
+    while ((n = w.nextNode())){
+      var p = n.parentNode, t = n.nodeValue;
+      if (!t || !/[0-9]/.test(t) || !p) continue;
+      if (p.nodeName === "SCRIPT" || p.nodeName === "STYLE" || p.nodeName === "INPUT" || p.nodeName === "TEXTAREA") continue;
+      if (p.closest && p.closest("[data-raw]")) continue;
+      n.nodeValue = t.replace(/[0-9]/g, function(d){ return AR_DIGITS.charAt(+d); });
+    }
+  }
   function run(){
-    if (LANG !== "en" || busy) return;
+    if (LANG !== "en") { arabicDigits(); return; }
+    if (busy) return;
     busy = true;
     try { translateDom(); } finally { setTimeout(function(){ busy = false; }, 0); }
   }
@@ -870,7 +885,7 @@
       var b = document.getElementById(id);
       if (b) b.addEventListener("click", function(){ window.hisabatiSetLang(LANG === "ar" ? "en" : "ar"); });
     });
-    if (LANG === "ar") demoAr(); else run();
+    if (LANG === "ar") { demoAr(); arabicDigits(); } else run();
     if (window.MutationObserver){
       new MutationObserver(later).observe(document.body, {childList:true, subtree:true, characterData:true, attributes:true,
         attributeFilter:["placeholder","title","aria-label","alt","data-lbl"]});

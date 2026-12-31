@@ -1280,9 +1280,16 @@ api("GET", "/api/me").then(function(me){ showApp(me); visitorBar(me); }).catch(f
 function visitorBar(me){
   if(!me || String(me.email||"").indexOf("visitor-")!==0 || document.getElementById("visitorBar")) return;
   var bar=document.createElement("div"); bar.id="visitorBar";
-  bar.innerHTML='<span>دفاتر تجربة · <b>Trial books</b> — حساب خاص بك، يتمسح بعد ساعتين. Your own books to try, cleared after two hours.</span>'
-    +'<form method="post" action="/demo/restart" style="display:inline"><button type="submit">إعادة · Reset</button></form>'
-    +'<a href="/demo/leave">خروج · Exit</a>';
+  /* The bar is written in the page's own language, never in both: English mode carries English
+     only, and Arabic is the switch beside it. */
+  var ar = window.HISABATI_LANG === "ar";
+  bar.innerHTML='<span>' + (ar
+      ? '<b>دفاتر تجربة</b> — حساب خاص بك، يتمسح بعد ساعتين.'
+      : '<b>Trial books</b> — your own books to try, cleared after two hours.')
+    + '</span>'
+    + '<form method="post" action="/demo/restart" style="display:inline"><button type="submit">'
+    + (ar ? 'إعادة' : 'Reset') + '</button></form>'
+    + '<a href="/demo/leave">' + (ar ? 'خروج' : 'Exit') + '</a>';
   var css=document.createElement("style");
   css.textContent='#visitorBar{position:sticky;top:0;z-index:60;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;padding:8px 12px;background:#3b2a00;color:#ffe6a8;font-size:13px;border-bottom:1px solid #6b4d00}'
     +'#visitorBar b{color:#fff}'

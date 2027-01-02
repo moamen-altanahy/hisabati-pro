@@ -129,5 +129,9 @@
   "foot": {
     "en": "",
     "ar": ""
+  },
+  "translations": {
+    "sale": "بيع",
+    "purchase": "شراء"
   }
 }

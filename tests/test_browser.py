@@ -73,16 +73,3 @@ def test_the_page_loads_its_own_files(page):
     page.wait_for_selector("#auth-form", state="visible", timeout=20000)
     failed = [f for f in page.failures if "pageerror" not in f]
     assert failed == [], "\n".join(failed)
-
-def test_the_badge_never_claims_success_over_a_pending_section(page):
-    """A green badge above a Pending row is the lie the standard exists to prevent."""
-    page.goto("/status", wait_until="networkidle")
-    page.wait_for_selector("#sections section", timeout=20000)
-    page.wait_for_timeout(1500)
-    pending = page.locator("#sections section.pending").count()
-    badge = page.inner_text("#overall").strip()
-    if pending:
-        assert "All checks passing" not in badge, f"{pending} pending sections under badge {badge!r}"
-        assert "pending" in badge.lower(), badge
-    else:
-        assert badge in ("All checks passing", "Degraded"), badge

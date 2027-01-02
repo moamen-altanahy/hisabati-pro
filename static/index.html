@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
-<link rel="icon" href="data:," />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f766e'/%3E%3Ctext x='16' y='22' font-size='17' font-family='Arial' font-weight='700' text-anchor='middle' fill='white'%3EM%3C/text%3E%3C/svg%3E">
 <title>Hisabati Pro — accounting on a database</title>
 <link rel="stylesheet" href="/static/fonts/fonts.css" />
 <style>
@@ -828,30 +828,8 @@
   }
 
   var busy = false, timer = null;
-  // Arabic counts in Arabic-Indic digits: amounts go through the formatter with the Arabic locale,
-  // but a hint like "8 characters or more" is plain text and stayed Western.
-  var AR_DIGITS = "٠١٢٣٤٥٦٧٨٩";
-  // The footer badge is built inside a shadow root, so a walk of document.body never sees its
-  // "105 tests · 77.9% coverage" and the page kept Western digits in Arabic mode. Walk every root.
-  function arDigitsIn(root){
-    var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), n;
-    while ((n = w.nextNode())){
-      var p = n.parentNode, t = n.nodeValue;
-      if (!t || !/[0-9]/.test(t) || !p) continue;
-      if (p.nodeName === "SCRIPT" || p.nodeName === "STYLE" || p.nodeName === "INPUT" || p.nodeName === "TEXTAREA") continue;
-      if (p.closest && p.closest("[data-raw]")) continue;
-      n.nodeValue = t.replace(/[0-9]/g, function(d){ return AR_DIGITS.charAt(+d); });
-    }
-    var els = root.querySelectorAll ? root.querySelectorAll("*") : [];
-    for (var i = 0; i < els.length; i++){ if (els[i].shadowRoot) arDigitsIn(els[i].shadowRoot); }
-  }
-  function arabicDigits(){
-    if (LANG !== "ar" || !document.body) return;
-    arDigitsIn(document.body);
-  }
   function run(){
-    if (LANG !== "en") { arabicDigits(); return; }
-    if (busy) return;
+    if (LANG !== "en" || busy) return;
     busy = true;
     try { translateDom(); } finally { setTimeout(function(){ busy = false; }, 0); }
   }
@@ -866,7 +844,7 @@
   }
   function later(){
     if (timer) clearTimeout(timer);
-    timer = setTimeout(function(){ if (LANG === "ar") { demoAr(); arabicDigits(); } else run(); }, 20);
+    timer = setTimeout(function(){ if (LANG === "ar") demoAr(); else run(); }, 20);
   }
 
   function paint(){
@@ -892,7 +870,7 @@
       var b = document.getElementById(id);
       if (b) b.addEventListener("click", function(){ window.hisabatiSetLang(LANG === "ar" ? "en" : "ar"); });
     });
-    if (LANG === "ar") { demoAr(); arabicDigits(); } else run();
+    if (LANG === "ar") demoAr(); else run();
     if (window.MutationObserver){
       new MutationObserver(later).observe(document.body, {childList:true, subtree:true, characterData:true, attributes:true,
         attributeFilter:["placeholder","title","aria-label","alt","data-lbl"]});
@@ -1302,19 +1280,16 @@ api("GET", "/api/me").then(function(me){ showApp(me); visitorBar(me); }).catch(f
 function visitorBar(me){
   if(!me || String(me.email||"").indexOf("visitor-")!==0 || document.getElementById("visitorBar")) return;
   var bar=document.createElement("div"); bar.id="visitorBar";
-  // One language, not both. The bar used to carry the Arabic and the English of every label at
-  // once, so English mode showed Arabic and no translation pass could fix a string that was
-  // already half in each language.
-  // LANG lives in the earlier script block; this one reads the value it published.
-  var lang = window.HISABATI_LANG || document.documentElement.lang || "en";
-  var barText = lang === "ar"
-    ? '<span>دفاتر تجربة — حساب خاص بك، يتمسح بعد ساعتين.</span>'
-      + '<form method="post" action="/demo/restart" style="display:inline"><button type="submit">إعادة</button></form>'
-      + '<a href="/demo/leave">خروج</a>'
-    : '<span><b>Trial books</b> — your own books to try, cleared after two hours.</span>'
-      + '<form method="post" action="/demo/restart" style="display:inline"><button type="submit">Reset</button></form>'
-      + '<a href="/demo/leave">Exit</a>';
-  bar.innerHTML = barText;
+  /* The bar is written in the page's own language, never in both: English mode carries English
+     only, and Arabic is the switch beside it. */
+  var ar = window.HISABATI_LANG === "ar";
+  bar.innerHTML='<span>' + (ar
+      ? '<b>دفاتر تجربة</b> — حساب خاص بك، يتمسح بعد ساعتين.'
+      : '<b>Trial books</b> — your own books to try, cleared after two hours.')
+    + '</span>'
+    + '<form method="post" action="/demo/restart" style="display:inline"><button type="submit">'
+    + (ar ? 'إعادة' : 'Reset') + '</button></form>'
+    + '<a href="/demo/leave">' + (ar ? 'خروج' : 'Exit') + '</a>';
   var css=document.createElement("style");
   css.textContent='#visitorBar{position:sticky;top:0;z-index:60;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;padding:8px 12px;background:#3b2a00;color:#ffe6a8;font-size:13px;border-bottom:1px solid #6b4d00}'
     +'#visitorBar b{color:#fff}'
@@ -1375,9 +1350,5 @@ wrap.addEventListener('click', function(e){ if (e.target === wrap) close(); });
 document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && wrap.getAttribute('data-open') === '1') close(); });
 (document.body || document.documentElement).appendChild(host);
 })();</script>
-<div id="footer-badge" hidden style="text-align:center;font-size:12px;line-height:1.5;color:#52636d;padding:16px 12px 20px;font-family:'Segoe UI',Tahoma,Arial,sans-serif"></div>
-<script id="footer-badge-script">(function(){var e=document.getElementById('footer-badge');if(!e)return;
-function put(s){if(!s)return false;var t=s.tests&&typeof s.tests.total==='number'?s.tests.total:null;var c=s.coverage?(s.coverage.lines!=null?s.coverage.lines:s.coverage.statements):null;if(t==null&&c==null)return false;var p=[];if(t!=null)p.push(t+' tests');if(c!=null)p.push(c+'% coverage');e.textContent=p.join(' \u00b7 ');e.hidden=false;return true;}
-fetch('/status.json',{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(s){if(put(s))return;throw 0;}).catch(function(){fetch('/api/status',{cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).then(function(s){put(s);}).catch(function(){});});})();</script>
 </body>
 </html>

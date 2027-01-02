@@ -1295,9 +1295,19 @@ api("GET", "/api/me").then(function(me){ showApp(me); visitorBar(me); }).catch(f
 function visitorBar(me){
   if(!me || String(me.email||"").indexOf("visitor-")!==0 || document.getElementById("visitorBar")) return;
   var bar=document.createElement("div"); bar.id="visitorBar";
-  bar.innerHTML='<span>دفاتر تجربة · <b>Trial books</b> — حساب خاص بك، يتمسح بعد ساعتين. Your own books to try, cleared after two hours.</span>'
-    +'<form method="post" action="/demo/restart" style="display:inline"><button type="submit">إعادة · Reset</button></form>'
-    +'<a href="/demo/leave">خروج · Exit</a>';
+  // One language, not both. The bar used to carry the Arabic and the English of every label at
+  // once, so English mode showed Arabic and no translation pass could fix a string that was
+  // already half in each language.
+  // LANG lives in the earlier script block; this one reads the value it published.
+  var lang = window.HISABATI_LANG || document.documentElement.lang || "en";
+  var barText = lang === "ar"
+    ? '<span>دفاتر تجربة — حساب خاص بك، يتمسح بعد ساعتين.</span>'
+      + '<form method="post" action="/demo/restart" style="display:inline"><button type="submit">إعادة</button></form>'
+      + '<a href="/demo/leave">خروج</a>'
+    : '<span><b>Trial books</b> — your own books to try, cleared after two hours.</span>'
+      + '<form method="post" action="/demo/restart" style="display:inline"><button type="submit">Reset</button></form>'
+      + '<a href="/demo/leave">Exit</a>';
+  bar.innerHTML = barText;
   var css=document.createElement("style");
   css.textContent='#visitorBar{position:sticky;top:0;z-index:60;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;padding:8px 12px;background:#3b2a00;color:#ffe6a8;font-size:13px;border-bottom:1px solid #6b4d00}'
     +'#visitorBar b{color:#fff}'

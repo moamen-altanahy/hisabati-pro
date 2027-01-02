@@ -1,0 +1,45 @@
+{
+  "generated": true,
+  "generatedAt": "2027-01-02T12:10:34.557447+00:00",
+  "commit": "2b6b616e7c7bb4768990544860872c98b3c80621",
+  "branch": "main",
+  "runId": "53295297852",
+  "runUrl": "https://github.com/moamen-altanahy/hisabati-pro/actions/runs/53295297852",
+  "tests": {
+    "unit": 78,
+    "integration": 4,
+    "e2e": 17,
+    "browser": 6,
+    "total": 105,
+    "passed": 105,
+    "failed": 0,
+    "failedNames": [],
+    "failedNamesTotal": 0
+  },
+  "drill": {
+    "ok": true,
+    "dumpBytes": 32285,
+    "tablesCompared": 11,
+    "tablesMatched": 11
+  },
+  "coverage": {
+    "statements": 77.9,
+    "branches": 77.9,
+    "functions": 77.9,
+    "lines": 77.9
+  },
+  "load": {
+    "p95Ms": 109.1,
+    "p50Ms": 54.2,
+    "requests": 300,
+    "concurrency": 15,
+    "errors": 0
+  },
+  "whatsNew": [
+    "صفحة حالة داخل التطبيق على /status: عدد الاختبارات والتغطية وآخر تشغيل للبناء وزمن الاستجابة المقاس، كلها من تشغيل حقيقي.",
+    "فحص صحة عام /api/health يقيس قاعدة البيانات ويرجع 503 لو القاعدة وقعت.",
+    "سجلات منظمة بصيغة JSON لكل طلب: معرّف الطلب والمسار والحالة والزمن بالمللي ثانية.",
+    "تتبّع أخطاء داخلي: المتصفح يرسل الخطأ ويُحفظ في قاعدة البيانات ويظهر عدده في صفحة الحالة.",
+    "نسخ احتياطي مع اختبار استعادة حقيقي يقارن عدد الصفوف جدولًا بجدول."
+  ]
+}

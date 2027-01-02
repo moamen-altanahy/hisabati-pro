@@ -134,3 +134,14 @@ def test_the_money_helper_reads_the_language_rather_than_a_fixed_locale():
     text = (Path(__file__).resolve().parents[1] / "static" / "index.html").read_text(encoding="utf-8")
     assert "window.__numLocale = LANG" in text
     assert "toLocaleString(numLocale()" in text
+
+
+def test_the_trial_bar_is_written_in_the_pages_own_language(browser_page):
+    """The bar a visitor sees is one language, not both: English mode carries English only."""
+    browser_page.goto("/demo", wait_until="domcontentloaded")
+    browser_page.wait_for_selector("#visitorBar", state="visible", timeout=25000)
+    browser_page.wait_for_timeout(1200)
+    text = browser_page.inner_text("#visitorBar")
+    assert "Trial books" in text
+    assert not ARABIC.search(text), f"Arabic left in the English trial bar: {text!r}"
+    assert "Reset" in text and "Exit" in text

@@ -8,3 +8,7 @@ __pycache__/
 .vercel
 .env*
 .venv/
+
+# the star export is generated but committed: the dashboard and its tests read it
+!data/star/
+!data/star/**

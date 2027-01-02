@@ -2,6 +2,7 @@ import hashlib
 import hmac
 import mimetypes
 import os
+from pathlib import Path
 from contextlib import contextmanager
 import re
 import secrets
@@ -14,7 +15,7 @@ from collections import defaultdict, deque
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.openapi.utils import get_openapi
-from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 
 from . import demo
 from . import visitor
@@ -692,6 +693,12 @@ def visitor_leave(request: Request, response: Response, con=Depends(get_con)):
         con.commit()
     response.delete_cookie(COOKIE)
     return RedirectResponse("/", status_code=303)
+
+
+@app.get("/dashboard", response_class=HTMLResponse)
+def dashboard():
+    """The dashboard built from the star export: one self-contained file, no CDN."""
+    return (Path(__file__).resolve().parent.parent / "dashboard" / "dashboard.html").read_text(encoding="utf-8")
 
 
 @app.get("/")

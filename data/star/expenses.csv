@@ -1,0 +1,17 @@
+id,user_id,date,category,description,amount_cents
+1,1,2026-11-01,إيجار,Warehouse and office rent (starter),1500000
+2,1,2026-11-05,رواتب وأجور,Salaries (starter),3800000
+3,2,2026-11-01,إيجار,Warehouse and office rent (starter),1500000
+4,2,2026-11-05,رواتب وأجور,Salaries (starter),3800000
+5,3,2026-11-01,إيجار,Warehouse and office rent (starter),1500000
+6,3,2026-11-05,رواتب وأجور,Salaries (starter),3800000
+7,4,2026-11-01,إيجار,Warehouse and office rent (starter),1500000
+8,4,2026-11-05,رواتب وأجور,Salaries (starter),3800000
+11,5,2026-11-01,إيجار,Warehouse and office rent (starter),1500000
+12,5,2026-11-05,رواتب وأجور,Salaries (starter),3800000
+15,7,2026-11-01,إيجار,Warehouse and office rent (starter),1500000
+16,7,2026-11-05,رواتب وأجور,Salaries (starter),3800000
+19,8,2026-11-01,إيجار,Warehouse and office rent (starter),1500000
+20,8,2026-11-05,رواتب وأجور,Salaries (starter),3800000
+27,12,2026-11-01,إيجار,Warehouse and office rent (starter),1500000
+28,12,2026-11-05,رواتب وأجور,Salaries (starter),3800000

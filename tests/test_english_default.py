@@ -138,7 +138,11 @@ def test_the_money_helper_reads_the_language_rather_than_a_fixed_locale():
 
 def test_the_trial_bar_is_written_in_the_pages_own_language(browser_page):
     """The bar a visitor sees is one language, not both: English mode carries English only."""
-    browser_page.goto("/demo", wait_until="domcontentloaded")
+    # The language is pinned here: an earlier test in this file switches to Arabic, and that cookie
+    # outlives the page and even a ?lang= on a route that redirects. Clearing it makes the test
+    # independent of the order it runs in, which is what made it pass in CI and fail locally.
+    browser_page.context.clear_cookies()
+    browser_page.goto(BASE + "/demo?lang=en", wait_until="domcontentloaded")
     browser_page.wait_for_selector("#visitorBar", state="visible", timeout=25000)
     browser_page.wait_for_timeout(1200)
     text = browser_page.inner_text("#visitorBar")

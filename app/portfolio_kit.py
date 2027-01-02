@@ -102,13 +102,25 @@ function section(n,title,value,why,evidence,ok){
   var ev=el('p','ev'); ev.appendChild(document.createTextNode('Evidence: '));
   if(evidence && evidence.href){ ev.appendChild(lnk(evidence.href, evidence.text||evidence.href)); }
   else { ev.appendChild(document.createTextNode(evidence && evidence.text ? evidence.text : 'none yet')); }
-  s.appendChild(ev); return s;
+  s.appendChild(ev);
+  refreshBadge();
+  return s;
+}
+function refreshBadge(){
+  var ob=document.getElementById('overall'); if(!ob) return;
+  if(ob.dataset.health==='bad'){ ob.className='badge bad'; ob.textContent='Degraded'; return; }
+  var pend=document.querySelectorAll('#sections section.pending').length;
+  ob.className='badge '+(pend?'pending':'ok');
+  ob.textContent = pend ? (pend+' of 9 items pending') : 'All checks passing';
 }
 fetch('__STATUS_URL__').then(function(r){return r.json();}).then(function(payload){
   var s = payload.data || payload;
   var ci=s.ci||{}, live=s.live||{}, t=ci.tests||{}, c=ci.coverage||{}, l=ci.load||{}, ax=s.axes||{};
   var healthy = live.status==='ok';
   var ob=document.getElementById('overall');
+  // The badge follows the nine sections, not only the health route: a page that reads "All checks
+  // passing" over a Pending row is the exact claim this standard exists to stop.
+  ob.dataset.health = healthy ? 'ok' : 'bad';
   ob.className='badge '+(healthy?'ok':'bad');
   ob.textContent = healthy ? 'All checks passing' : 'Degraded';
   document.getElementById('health').textContent = healthy ? 'health ok' : 'health degraded';

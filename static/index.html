@@ -831,9 +831,10 @@
   // Arabic counts in Arabic-Indic digits: amounts go through the formatter with the Arabic locale,
   // but a hint like "8 characters or more" is plain text and stayed Western.
   var AR_DIGITS = "٠١٢٣٤٥٦٧٨٩";
-  function arabicDigits(){
-    if (LANG !== "ar" || !document.body) return;
-    var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), n;
+  // The footer badge is built inside a shadow root, so a walk of document.body never sees its
+  // "105 tests · 77.9% coverage" and the page kept Western digits in Arabic mode. Walk every root.
+  function arDigitsIn(root){
+    var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), n;
     while ((n = w.nextNode())){
       var p = n.parentNode, t = n.nodeValue;
       if (!t || !/[0-9]/.test(t) || !p) continue;
@@ -841,6 +842,12 @@
       if (p.closest && p.closest("[data-raw]")) continue;
       n.nodeValue = t.replace(/[0-9]/g, function(d){ return AR_DIGITS.charAt(+d); });
     }
+    var els = root.querySelectorAll ? root.querySelectorAll("*") : [];
+    for (var i = 0; i < els.length; i++){ if (els[i].shadowRoot) arDigitsIn(els[i].shadowRoot); }
+  }
+  function arabicDigits(){
+    if (LANG !== "ar" || !document.body) return;
+    arDigitsIn(document.body);
   }
   function run(){
     if (LANG !== "en") { arabicDigits(); return; }
@@ -859,7 +866,7 @@
   }
   function later(){
     if (timer) clearTimeout(timer);
-    timer = setTimeout(function(){ if (LANG === "ar") demoAr(); else run(); }, 20);
+    timer = setTimeout(function(){ if (LANG === "ar") { demoAr(); arabicDigits(); } else run(); }, 20);
   }
 
   function paint(){
